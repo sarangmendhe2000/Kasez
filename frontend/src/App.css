@@ -1,0 +1,1715 @@
+/* =========================================================
+   BHOPAL MISSION PLAN 2047
+   Premium Landing Page
+   ========================================================= */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+
+/* =========================================================
+   RESET
+   ========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", sans-serif;
+  background: #050a0f;
+  color: white;
+}
+
+
+/* =========================================================
+   MAIN PAGE
+   ========================================================= */
+
+.landing-page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 80% 20%,
+      rgba(0, 210, 255, 0.10),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 20% 80%,
+      rgba(0, 255, 180, 0.07),
+      transparent 30%
+    ),
+    linear-gradient(
+      135deg,
+      #03070b 0%,
+      #071117 50%,
+      #03070b 100%
+    );
+}
+
+
+/* =========================================================
+   BACKGROUND GRID
+   ========================================================= */
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+
+  background-image:
+    linear-gradient(
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px
+    );
+
+  background-size: 55px 55px;
+
+  mask-image:
+    linear-gradient(
+      to bottom,
+      black,
+      transparent 90%
+    );
+
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   AMBIENT GLOWS
+   ========================================================= */
+
+.ambient-glow {
+  position: absolute;
+
+  width: 500px;
+  height: 500px;
+
+  border-radius: 50%;
+
+  filter: blur(100px);
+
+  pointer-events: none;
+}
+
+.glow-left {
+  left: -250px;
+  top: 35%;
+
+  background: rgba(0, 220, 255, 0.09);
+}
+
+.glow-right {
+  right: -250px;
+  top: 10%;
+
+  background: rgba(0, 255, 170, 0.08);
+}
+
+
+/* =========================================================
+   FLOATING ORBS
+   ========================================================= */
+
+.floating-orb {
+  position: absolute;
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(0, 220, 255, 0.15);
+
+  animation: floatOrb 8s ease-in-out infinite;
+}
+
+.orb-one {
+  width: 120px;
+  height: 120px;
+
+  right: 18%;
+  top: 12%;
+}
+
+.orb-two {
+  width: 60px;
+  height: 60px;
+
+  left: 12%;
+  bottom: 18%;
+
+  animation-delay: 2s;
+}
+
+@keyframes floatOrb {
+  0% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-20px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================================
+   NAVBAR
+   ========================================================= */
+
+.navbar {
+  position: relative;
+  z-index: 30;
+
+  height: 86px;
+
+  padding: 0 6%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  backdrop-filter: blur(20px);
+
+  background: rgba(3, 7, 11, 0.72);
+}
+
+
+/* =========================================================
+   BRAND
+   ========================================================= */
+
+.brand {
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 56px;
+  height: 56px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 14px;
+
+  font-family: "Space Grotesk", sans-serif;
+
+  font-size: 26px;
+  font-weight: 700;
+
+  color: #001316;
+
+  background:
+    linear-gradient(
+      135deg,
+      #5cf2ff,
+      #00d5b2
+    );
+
+  box-shadow:
+    0 0 25px rgba(0, 230, 220, 0.25);
+}
+
+.brand-title {
+  font-family: "Space Grotesk", sans-serif;
+
+  font-size: 21px;
+
+  font-weight: 700;
+
+  letter-spacing: 1px;
+}
+
+.brand-title span {
+  color: #4ce9dc;
+}
+
+.brand-caption {
+  margin-top: 4px;
+
+  font-size: 9px;
+
+  letter-spacing: 2.5px;
+
+  color: rgba(255, 255, 255, 0.42);
+}
+
+
+/* =========================================================
+   NAV LINKS
+   ========================================================= */
+
+.nav-links {
+  display: flex;
+
+  align-items: center;
+
+  gap: 38px;
+}
+
+.nav-links button {
+  border: none;
+
+  background: transparent;
+
+  color: rgba(255, 255, 255, 0.65);
+
+  font-family: inherit;
+
+  font-size: 13px;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.nav-links button:hover {
+  color: white;
+}
+
+
+/* =========================================================
+   KHASRA SEARCH PANEL
+   Below navbar - top right
+   ========================================================= */
+
+.khasra-search-panel {
+  position: absolute;
+
+  top: 108px;
+  right: 6%;
+
+  width: 350px;
+
+  z-index: 25;
+
+  padding: 18px;
+
+  border-radius: 16px;
+
+  border: 1px solid rgba(255, 255, 255, 0.10);
+
+  background: rgba(5, 14, 18, 0.78);
+
+  backdrop-filter: blur(22px);
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.35),
+    0 0 40px rgba(0, 220, 200, 0.05);
+
+  animation: searchPanelEnter 0.7s ease forwards;
+}
+
+@keyframes searchPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* Search by */
+
+.khasra-search-label {
+  margin-bottom: 9px;
+
+  font-size: 9px;
+
+  letter-spacing: 2px;
+
+  font-weight: 700;
+
+  color: rgba(255, 255, 255, 0.42);
+}
+
+
+/* Khasra Number selector */
+
+.khasra-search-select {
+  height: 38px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 0 13px;
+
+  margin-bottom: 9px;
+
+  border-radius: 8px;
+
+  border: 1px solid rgba(255, 255, 255, 0.09);
+
+  background: rgba(255, 255, 255, 0.035);
+
+  color: rgba(255, 255, 255, 0.78);
+
+  font-size: 12px;
+}
+
+.select-arrow {
+  color: #55e7d5;
+
+  font-size: 14px;
+}
+
+
+/* Input wrapper */
+
+.khasra-search-input-wrapper {
+  height: 46px;
+
+  display: flex;
+
+  align-items: center;
+
+  padding: 4px;
+
+  border-radius: 9px;
+
+  border: 1px solid rgba(0, 220, 220, 0.25);
+
+  background: rgba(0, 220, 220, 0.045);
+
+  transition: 0.25s ease;
+}
+
+.khasra-search-input-wrapper:focus-within {
+  border-color: rgba(80, 235, 215, 0.60);
+
+  box-shadow:
+    0 0 25px rgba(60, 220, 210, 0.10);
+}
+
+
+/* Search icon */
+
+.khasra-search-icon {
+  width: 32px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  color: #57e8d6;
+
+  font-size: 20px;
+}
+
+
+/* Input */
+
+.khasra-search-input-wrapper input {
+  flex: 1;
+
+  min-width: 0;
+
+  height: 100%;
+
+  border: none;
+
+  outline: none;
+
+  background: transparent;
+
+  color: white;
+
+  font-family: inherit;
+
+  font-size: 12px;
+}
+
+.khasra-search-input-wrapper input::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+
+/* Explore */
+
+.khasra-explore-button {
+  height: 36px;
+
+  padding: 0 13px;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 7px;
+
+  border: none;
+
+  border-radius: 7px;
+
+  cursor: pointer;
+
+  color: #001313;
+
+  background:
+    linear-gradient(
+      135deg,
+      #56efd8,
+      #3bc9ed
+    );
+
+  font-family: inherit;
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  transition: 0.2s ease;
+}
+
+.khasra-explore-button:hover {
+  transform: translateX(2px);
+
+  box-shadow:
+    0 0 20px rgba(60, 220, 210, 0.30);
+}
+
+.khasra-explore-button span {
+  font-size: 14px;
+}
+
+
+/* =========================================================
+   HERO
+   ========================================================= */
+
+.hero {
+  position: relative;
+
+  z-index: 2;
+
+  min-height: calc(100vh - 140px);
+
+  padding: 115px 7% 70px;
+
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  align-items: center;
+
+  gap: 60px;
+}
+
+
+/* =========================================================
+   HERO CONTENT
+   ========================================================= */
+
+.hero-content {
+  max-width: 680px;
+
+  animation: heroEnter 0.9s ease forwards;
+}
+
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================================
+   EYEBROW
+   ========================================================= */
+
+.eyebrow {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 8px 13px;
+
+  border-radius: 30px;
+
+  border: 1px solid rgba(0, 220, 220, 0.15);
+
+  background: rgba(0, 220, 220, 0.05);
+
+  color: rgba(255, 255, 255, 0.62);
+
+  font-size: 10px;
+
+  letter-spacing: 1.5px;
+
+  font-weight: 600;
+}
+
+.live-indicator {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: #38e8c5;
+
+  box-shadow:
+    0 0 12px #38e8c5;
+
+  animation: livePulse 2s infinite;
+}
+
+@keyframes livePulse {
+  0% {
+    box-shadow: 0 0 5px #38e8c5;
+  }
+
+  50% {
+    box-shadow: 0 0 16px #38e8c5;
+  }
+
+  100% {
+    box-shadow: 0 0 5px #38e8c5;
+  }
+}
+
+
+/* =========================================================
+   HERO HEADING
+   ========================================================= */
+
+.hero h1 {
+  margin: 28px 0 22px;
+
+  font-family: "Space Grotesk", sans-serif;
+
+  font-size: clamp(48px, 5.2vw, 78px);
+
+  line-height: 0.98;
+
+  letter-spacing: -3px;
+
+  font-weight: 600;
+}
+
+.gradient-heading {
+  display: block;
+
+  background:
+    linear-gradient(
+      90deg,
+      #ffffff,
+      #52e8d4,
+      #46cfff
+    );
+
+  -webkit-background-clip: text;
+
+  background-clip: text;
+
+  color: transparent;
+}
+
+
+/* =========================================================
+   DESCRIPTION
+   ========================================================= */
+
+.hero-description {
+  max-width: 590px;
+
+  margin: 0 0 32px;
+
+  color: rgba(255, 255, 255, 0.55);
+
+  font-size: 16px;
+
+  line-height: 1.75;
+}
+
+
+/* =========================================================
+   DEMO BUTTONS
+   ========================================================= */
+
+.demo-text {
+  margin-top: 12px;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  font-size: 11px;
+
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.demo-text button {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+
+  background: rgba(255, 255, 255, 0.04);
+
+  color: rgba(255, 255, 255, 0.65);
+
+  border-radius: 5px;
+
+  padding: 4px 9px;
+
+  cursor: pointer;
+
+  transition: 0.2s;
+}
+
+.demo-text button:hover {
+  color: #5cead7;
+
+  border-color: rgba(92, 234, 215, 0.4);
+
+  background: rgba(92, 234, 215, 0.05);
+}
+
+
+/* =========================================================
+   FEATURES
+   ========================================================= */
+
+.feature-row {
+  margin-top: 45px;
+
+  display: flex;
+
+  gap: 25px;
+
+  flex-wrap: wrap;
+}
+
+.feature-item {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+}
+
+.feature-icon {
+  width: 36px;
+  height: 36px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 9px;
+
+  color: #56e8d5;
+
+  background: rgba(50, 220, 200, 0.08);
+
+  border: 1px solid rgba(50, 220, 200, 0.12);
+
+  font-size: 17px;
+}
+
+.feature-item strong {
+  display: block;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.feature-item span {
+  display: block;
+
+  margin-top: 3px;
+
+  font-size: 9px;
+
+  color: rgba(255, 255, 255, 0.32);
+}
+
+
+/* =========================================================
+   RIGHT VISUAL
+   ========================================================= */
+
+.hero-visual {
+  position: relative;
+
+  height: 600px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+
+/* =========================================================
+   RINGS
+   ========================================================= */
+
+.visual-ring {
+  position: absolute;
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(70, 220, 220, 0.08);
+
+  animation: ringRotate 20s linear infinite;
+}
+
+.ring-one {
+  width: 570px;
+  height: 570px;
+}
+
+.ring-two {
+  width: 450px;
+  height: 450px;
+
+  border-style: dashed;
+
+  animation-direction: reverse;
+
+  animation-duration: 28s;
+}
+
+.ring-three {
+  width: 680px;
+  height: 680px;
+
+  border-color: rgba(70, 220, 220, 0.04);
+
+  animation-duration: 35s;
+}
+
+@keyframes ringRotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* =========================================================
+   MAP CARD
+   ========================================================= */
+
+.map-card {
+  position: relative;
+
+  z-index: 3;
+
+  width: min(510px, 90%);
+
+  height: 390px;
+
+  overflow: hidden;
+
+  border-radius: 22px;
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  background:
+    rgba(7, 17, 22, 0.72);
+
+  backdrop-filter: blur(20px);
+
+  box-shadow:
+    0 35px 90px rgba(0, 0, 0, 0.45),
+    0 0 60px rgba(0, 220, 200, 0.05);
+
+  transform:
+    perspective(1000px)
+    rotateY(-7deg)
+    rotateX(3deg);
+
+  transition: 0.5s ease;
+}
+
+.map-card:hover {
+  transform:
+    perspective(1000px)
+    rotateY(0deg)
+    rotateX(0deg)
+    translateY(-5px);
+}
+
+
+/* =========================================================
+   MAP HEADER
+   ========================================================= */
+
+.map-card-header {
+  height: 48px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 0 18px;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+
+  font-size: 9px;
+
+  letter-spacing: 1.5px;
+
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.online {
+  color: #51e8ca;
+
+  font-size: 8px;
+}
+
+
+/* =========================================================
+   MAP VISUAL
+   ========================================================= */
+
+.map-visual {
+  position: relative;
+
+  height: 300px;
+
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(0, 220, 190, 0.10),
+      transparent 40%
+    ),
+    #081419;
+}
+
+
+/* =========================================================
+   MAP GRID
+   ========================================================= */
+
+.map-grid {
+  position: absolute;
+
+  inset: -100px;
+
+  background-image:
+    linear-gradient(
+      rgba(70, 230, 210, 0.09) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(70, 230, 210, 0.09) 1px,
+      transparent 1px
+    );
+
+  background-size: 45px 45px;
+
+  transform:
+    perspective(500px)
+    rotateX(55deg)
+    scale(1.4);
+
+  opacity: 0.45;
+}
+
+
+/* =========================================================
+   ROADS
+   ========================================================= */
+
+.road {
+  position: absolute;
+
+  height: 2px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+
+  opacity: 0.45;
+}
+
+.road-one {
+  width: 130%;
+
+  top: 45%;
+
+  left: -15%;
+
+  transform: rotate(17deg);
+}
+
+.road-two {
+  width: 120%;
+
+  top: 62%;
+
+  left: -10%;
+
+  transform: rotate(-25deg);
+}
+
+.road-three {
+  width: 110%;
+
+  top: 30%;
+
+  left: -5%;
+
+  transform: rotate(70deg);
+}
+
+.road-four {
+  width: 110%;
+
+  top: 65%;
+
+  left: -5%;
+
+  transform: rotate(72deg);
+}
+
+
+/* =========================================================
+   PARCELS
+   ========================================================= */
+
+.parcel {
+  position: absolute;
+
+  border: 1px solid rgba(65, 240, 215, 0.25);
+
+  background:
+    rgba(20, 200, 180, 0.045);
+
+  transform: rotate(12deg);
+}
+
+.parcel-one {
+  width: 120px;
+  height: 80px;
+
+  left: 70px;
+  top: 55px;
+}
+
+.parcel-two {
+  width: 100px;
+  height: 120px;
+
+  right: 65px;
+  top: 40px;
+
+  transform: rotate(-18deg);
+}
+
+.parcel-three {
+  width: 150px;
+  height: 70px;
+
+  left: 155px;
+  bottom: 30px;
+
+  transform: rotate(-8deg);
+}
+
+.parcel-four {
+  width: 80px;
+  height: 90px;
+
+  right: 150px;
+  bottom: 35px;
+
+  transform: rotate(30deg);
+}
+
+.parcel-five {
+  width: 75px;
+  height: 60px;
+
+  left: 275px;
+  top: 105px;
+
+  border-color: rgba(80, 230, 210, 0.65);
+
+  background:
+    rgba(70, 230, 210, 0.14);
+
+  box-shadow:
+    0 0 30px rgba(50, 220, 200, 0.12);
+}
+
+
+/* =========================================================
+   LOCATION
+   ========================================================= */
+
+.map-location {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  transform: translate(-50%, -50%);
+}
+
+.location-dot {
+  width: 13px;
+  height: 13px;
+
+  border-radius: 50%;
+
+  background: #5cf1da;
+
+  border: 3px solid #05211f;
+
+  box-shadow:
+    0 0 25px #4eeed5;
+
+  position: relative;
+
+  z-index: 3;
+}
+
+.location-pulse {
+  position: absolute;
+
+  width: 60px;
+  height: 60px;
+
+  left: 50%;
+  top: 50%;
+
+  transform: translate(-50%, -50%);
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(70, 240, 215, 0.5);
+
+  animation: locationPulse 2s infinite;
+}
+
+@keyframes locationPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1.7);
+
+    opacity: 0;
+  }
+}
+
+
+/* =========================================================
+   FLOATING MAP INFO
+   ========================================================= */
+
+.map-info {
+  position: absolute;
+
+  padding: 9px 13px;
+
+  border-radius: 9px;
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  background: rgba(5, 14, 18, 0.78);
+
+  backdrop-filter: blur(10px);
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.25);
+
+  animation: cardFloat 5s ease-in-out infinite;
+}
+
+.map-info span {
+  display: block;
+
+  font-size: 7px;
+
+  letter-spacing: 1.5px;
+
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.map-info strong {
+  display: block;
+
+  margin-top: 3px;
+
+  font-size: 11px;
+
+  color: #68ead7;
+}
+
+.info-one {
+  top: 35px;
+  left: 30px;
+}
+
+.info-two {
+  right: 25px;
+  top: 125px;
+
+  animation-delay: 1s;
+}
+
+.info-three {
+  left: 35px;
+  bottom: 25px;
+
+  animation-delay: 2s;
+}
+
+@keyframes cardFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+
+/* =========================================================
+   MAP FOOTER
+   ========================================================= */
+
+.map-card-footer {
+  height: 42px;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 22px;
+
+  padding: 0 18px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+  font-size: 8px;
+
+  letter-spacing: 1px;
+
+  color: rgba(255, 255, 255, 0.28);
+}
+
+
+/* =========================================================
+   BOTTOM BAR
+   ========================================================= */
+
+.bottom-bar {
+  position: absolute;
+
+  z-index: 10;
+
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  height: 54px;
+
+  padding: 0 6%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+  background: rgba(3, 7, 11, 0.65);
+
+  backdrop-filter: blur(20px);
+
+  color: rgba(255, 255, 255, 0.25);
+
+  font-size: 9px;
+
+  letter-spacing: 1px;
+}
+
+.status {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #49e4c8;
+
+  box-shadow:
+    0 0 10px #49e4c8;
+}
+
+
+/* =========================================================
+   RESPONSIVE — TABLET
+   ========================================================= */
+
+@media (max-width: 1050px) {
+
+  .nav-links {
+    gap: 20px;
+  }
+
+  .khasra-search-panel {
+    right: 5%;
+
+    width: 320px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+
+    padding-top: 170px;
+
+    gap: 20px;
+  }
+
+  .hero-content {
+    max-width: 750px;
+  }
+
+  .hero-visual {
+    height: 500px;
+  }
+
+  .bottom-bar {
+    display: none;
+  }
+}
+
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+   ========================================================= */
+
+@media (max-width: 650px) {
+
+  .navbar {
+    height: 76px;
+
+    padding: 0 20px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+
+    font-size: 21px;
+  }
+
+  .brand-title {
+    font-size: 17px;
+  }
+
+  .brand-caption {
+    font-size: 7px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+
+  /* Search panel */
+
+  .khasra-search-panel {
+    top: 90px;
+
+    left: 20px;
+    right: 20px;
+
+    width: auto;
+
+    padding: 14px;
+  }
+
+
+  .hero {
+    padding: 200px 20px 70px;
+
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 48px;
+
+    letter-spacing: -2px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+
+  .demo-text {
+    flex-wrap: wrap;
+  }
+
+
+  .feature-row {
+    gap: 18px;
+  }
+
+
+  .hero-visual {
+    height: 430px;
+  }
+
+
+  .map-card {
+    height: 340px;
+
+    width: 95%;
+  }
+
+
+  .map-visual {
+    height: 250px;
+  }
+
+
+  .visual-ring {
+    transform: scale(0.75);
+  }
+
+
+  .map-card-footer {
+    gap: 10px;
+
+    font-size: 7px;
+  }
+}
+
+
+
+
+/* Plot-number autocomplete */
+.khasra-search-panel {
+  position: relative;
+  z-index: 1000;
+}
+
+.plot-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 360px;
+  overflow-y: auto;
+  background: #101923;
+  color: #f5f7fa;
+  border: 1px solid rgba(120, 190, 210, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  z-index: 2000;
+}
+
+.plot-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plot-suggestion:last-child {
+  border-bottom: 0;
+}
+
+.plot-suggestion:hover,
+.plot-suggestion.active {
+  background: rgba(65, 190, 205, 0.14);
+}
+
+.plot-suggestion-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.plot-suggestion-main strong {
+  font-size: 14px;
+  color: #74e4e8;
+}
+
+.plot-suggestion-main span {
+  font-size: 12px;
+  color: #b9c6d1;
+  overflow-wrap: anywhere;
+}
+
+.plot-suggestion-details {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #d8e4ec;
+}
+
+.plot-search-message {
+  padding: 16px;
+  font-size: 13px;
+  color: #c5d2dc;
+}
+
+.plot-search-error {
+  color: #ffaaaa;
+}
+
+@media (max-width: 600px) {
+  .plot-suggestion {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+
+
+
+
+/* Compact Kandla parcel popup */
+
+.leaflet-popup-content-wrapper {
+  padding: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 12px !important;
+  background: rgba(246, 248, 243, 0.94) !important;
+  box-shadow: 0 5px 20px rgba(28, 43, 39, 0.20) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.leaflet-popup-content {
+  width: 245px !important;
+  margin: 0 !important;
+  color: #293b36;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.leaflet-popup-tip {
+  background: rgba(246, 248, 243, 0.94) !important;
+}
+
+.leaflet-popup-close-button {
+  top: 7px !important;
+  right: 8px !important;
+  color: #55766b !important;
+  font-size: 19px !important;
+}
+
+.kandla-parcel-popup {
+  padding: 14px;
+}
+
+.kandla-popup-heading {
+  margin-bottom: 4px;
+  color: #628579;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+
+.kandla-popup-title {
+  padding-right: 15px;
+  color: #263b35;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.kandla-popup-divider {
+  height: 1px;
+  margin: 9px 0 5px;
+  background: rgba(83, 119, 105, 0.20);
+}
+
+.kandla-popup-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(83, 119, 105, 0.10);
+}
+
+.kandla-popup-label {
+  flex: 0 0 85px;
+  color: #708078;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.kandla-popup-value {
+  flex: 1;
+  min-width: 0;
+  color: #293b36;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.kandla-report-button {
+  display: block;
+  width: 100%;
+  margin-top: 11px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #628579;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kandla-report-button:hover {
+  background: #496e62;
+}
+
+
+.kandla-parcel-card {
+  position: fixed;
+  z-index: 1800;
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  background: rgba(246, 248, 243, 0.94);
+  box-shadow: 0 8px 28px rgba(28, 43, 39, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.kandla-card-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: #55766b;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.kandla-parcel-card .kandla-popup-title {
+  padding-right: 18px;
+}
+
+.kandla-parcel-card .kandla-report-button {
+  margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .kandla-parcel-card {
+    top: auto;
+    right: 12px;
+    bottom: 28px;
+    transform: none;
+    width: 260px;
+  }
+}
+
+.kandla-parcel-card {
+  border: 1px solid rgba(98, 139, 130, 0.45);
+  border-radius: 14px;
+  background: rgba(246, 246, 237, 0.96);
+  color: #263b3b;
+  box-shadow: 0 10px 32px rgba(20, 35, 30, 0.24);
+  backdrop-filter: blur(12px);
+}
