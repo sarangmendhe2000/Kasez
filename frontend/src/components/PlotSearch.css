@@ -1,0 +1,479 @@
+.kg-search {
+  position: relative;
+  width: 100%;
+}
+
+/* ---------- Mode switch: Plot Number / Name of Unit ---------- */
+
+.kg-search-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: var(--kg-radius);
+  background: rgba(15, 61, 52, 0.06);
+}
+
+.kg-search-mode {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--kg-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background var(--kg-med) var(--kg-ease),
+    color var(--kg-fast) ease,
+    box-shadow var(--kg-med) ease;
+}
+
+.kg-search-mode:hover:not(.is-active) {
+  color: var(--kg-forest-800);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.kg-search-mode.is-active {
+  background: var(--kg-surface);
+  color: var(--kg-forest-800);
+  box-shadow: var(--kg-shadow-sm);
+}
+
+/* Compact switch sits inside the map-header search field. */
+.kg-search-modes--compact {
+  flex-shrink: 0;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 7px;
+}
+
+.kg-search-modes--compact .kg-search-mode {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+/* Placeholder change on mode switch fades rather than jumps. */
+.kg-search-input::placeholder {
+  transition: opacity var(--kg-med) ease;
+}
+
+/* ---------- Field ---------- */
+
+.kg-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-line);
+  transition:
+    border-color var(--kg-fast) ease,
+    box-shadow var(--kg-med) var(--kg-ease);
+}
+
+.kg-search-field:focus-within {
+  border-color: var(--kg-teal-500);
+  box-shadow:
+    0 0 0 4px rgba(26, 148, 131, 0.14),
+    var(--kg-shadow);
+}
+
+.kg-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--kg-ink);
+}
+
+.kg-search-field input::placeholder {
+  color: var(--kg-subtle);
+}
+
+.kg-search-icon {
+  flex-shrink: 0;
+  color: var(--kg-teal-600);
+}
+
+.kg-search-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--kg-subtle);
+  transition: background var(--kg-fast) ease, color var(--kg-fast) ease;
+}
+
+.kg-search-clear:hover {
+  background: var(--kg-line-2);
+  color: var(--kg-ink);
+}
+
+.kg-search--hero .kg-search-field {
+  height: 64px;
+  padding: 0 8px 0 20px;
+  border-radius: var(--kg-radius-lg);
+  box-shadow: var(--kg-shadow);
+}
+
+.kg-search--hero .kg-search-field input {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.kg-search-go {
+  height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.kg-search-go svg {
+  transition: transform var(--kg-fast) ease;
+}
+
+.kg-search-go:hover svg {
+  transform: translateX(3px);
+}
+
+.kg-search-go-compact {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--kg-forest-800);
+  color: #fff;
+  transition: background var(--kg-fast) ease, transform var(--kg-fast) ease;
+}
+
+.kg-search-go-compact:hover {
+  background: var(--kg-forest-700);
+}
+
+.kg-search-go-compact:active {
+  transform: scale(0.95);
+}
+
+.kg-search--compact .kg-search-field {
+  height: 40px;
+  padding: 0 5px 0 12px;
+  border-radius: var(--kg-radius);
+  background: var(--kg-paper);
+}
+
+.kg-search--compact .kg-search-field:focus-within {
+  background: var(--kg-surface);
+}
+
+.kg-search--compact .kg-search-field input {
+  font-size: 14px;
+}
+
+.kg-search-hint {
+  margin: 10px 2px 0;
+  color: var(--kg-muted);
+  font-size: 13px;
+}
+
+/* ---------- Results panel ---------- */
+
+.kg-search-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: min(430px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-line);
+  border-radius: var(--kg-radius-lg);
+  box-shadow: var(--kg-shadow-lg);
+  transform-origin: top center;
+  animation: kg-panel-in var(--kg-med) var(--kg-ease);
+}
+
+.kg-search--compact .kg-search-panel {
+  left: auto;
+  width: min(440px, calc(100vw - 24px));
+}
+
+@keyframes kg-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.kg-search-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--kg-line-2);
+  color: var(--kg-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kg-search-panel-hint {
+  color: var(--kg-teal-600);
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: right;
+}
+
+.kg-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.kg-search-result {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--kg-radius);
+  background: transparent;
+  text-align: left;
+  transition: background var(--kg-fast) ease;
+}
+
+.kg-search-result.is-active {
+  background: var(--kg-teal-50);
+}
+
+.kg-search-result-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--kg-teal-50);
+  color: var(--kg-teal-600);
+  transition: background var(--kg-fast) ease, color var(--kg-fast) ease;
+}
+
+.kg-search-result.is-active .kg-search-result-icon {
+  background: var(--kg-forest-800);
+  color: #5eead4;
+}
+
+.kg-search-result-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kg-search-result-main strong {
+  font-family: var(--kg-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--kg-ink);
+}
+
+.kg-search-result-main > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--kg-ink-2);
+}
+
+.kg-search-result-main > span.is-muted {
+  color: var(--kg-subtle);
+  font-style: italic;
+}
+
+.kg-search-result-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.kg-search-result-tags em {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--kg-paper);
+  border: 1px solid var(--kg-line-2);
+  color: var(--kg-ink-2);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* Both areas, so parcels of the same unit or plot number can be told apart. */
+.kg-search-result-areas {
+  flex-shrink: 0;
+  display: grid;
+  gap: 2px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kg-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kg-search-result-areas > span {
+  white-space: nowrap;
+}
+
+.kg-search-result-areas small {
+  margin-right: 5px;
+  color: var(--kg-subtle);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.kg-search-more {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 0 6px 6px;
+  padding: 9px;
+  border: 1px dashed var(--kg-line);
+  border-radius: var(--kg-radius);
+  background: var(--kg-paper);
+  color: var(--kg-teal-600);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background var(--kg-fast) ease, border-color var(--kg-fast) ease;
+}
+
+.kg-search-more:hover {
+  background: var(--kg-teal-50);
+  border-color: var(--kg-teal-300);
+}
+
+.kg-search-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  color: var(--kg-ink-2);
+  font-size: 13.5px;
+}
+
+.kg-search-message svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--kg-teal-600);
+}
+
+.kg-search-message.is-error {
+  color: var(--kg-danger);
+}
+
+.kg-search-message.is-error svg {
+  color: var(--kg-danger);
+}
+
+.kg-search-skeleton {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.kg-search-skeleton span {
+  height: 46px;
+  border-radius: var(--kg-radius);
+  background: linear-gradient(90deg, var(--kg-line-2) 0%, #f5f7f6 50%, var(--kg-line-2) 100%);
+  background-size: 200% 100%;
+  animation: kg-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes kg-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .kg-search--hero .kg-search-field {
+    height: 58px;
+    padding-left: 14px;
+  }
+
+  .kg-search--hero .kg-search-field input {
+    font-size: 16px;
+  }
+
+  .kg-search-go {
+    width: 46px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+
+  .kg-search-panel-hint {
+    display: none;
+  }
+
+  .kg-search-mode-prefix {
+    display: none;
+  }
+
+  /* Areas move under the name so long unit names keep their width. */
+  .kg-search-result {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .kg-search-result-areas {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    padding-left: 46px;
+    text-align: left;
+  }
+
+  /* Map header on phones: icon-only mode switch. */
+  .kg-search-modes--compact .kg-search-mode-label {
+    display: none;
+  }
+
+  .kg-search-modes--compact .kg-search-mode {
+    padding: 0 7px;
+  }
+}

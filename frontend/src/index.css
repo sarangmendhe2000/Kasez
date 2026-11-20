@@ -1,3 +1,69 @@
+/* --------------------------------------------------
+   KANDLA GIS — DESIGN TOKENS AND BASE STYLES
+   -------------------------------------------------- */
+
+:root {
+  /* Brand */
+  --kg-forest-900: #0b2e28;
+  --kg-forest-800: #0f3d34;
+  --kg-forest-700: #145247;
+  --kg-teal-600: #14796b;
+  --kg-teal-500: #1a9483;
+  --kg-teal-300: #7fd6c8;
+  --kg-teal-100: #d6f2ec;
+  --kg-teal-50: #ecf8f5;
+
+  /* Map states */
+  --kg-parcel: #e8f6f2;
+  --kg-selected: #22d3c5;
+  --kg-active: #ffb547;
+
+  /* Neutrals */
+  --kg-ink: #12262a;
+  --kg-ink-2: #34494c;
+  --kg-muted: #637679;
+  --kg-subtle: #8a9a9b;
+  --kg-line: #dfe5e2;
+  --kg-line-2: #eaeeec;
+  --kg-paper: #f6f7f3;
+  --kg-surface: #ffffff;
+
+  /* Feedback */
+  --kg-danger: #b4402f;
+  --kg-danger-bg: #fbeeeb;
+  --kg-ok: #1f7a4d;
+  --kg-ok-bg: #e7f5ed;
+  --kg-warn: #93610a;
+  --kg-warn-bg: #fdf3df;
+
+  /* Type */
+  --kg-font-display: "Inter", "Segoe UI", system-ui, sans-serif;
+  --kg-font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* Shape and depth */
+  --kg-radius-sm: 6px;
+  --kg-radius: 10px;
+  --kg-radius-lg: 14px;
+  --kg-shadow-sm: 0 1px 2px rgba(16, 38, 36, 0.06), 0 1px 1px rgba(16, 38, 36, 0.04);
+  --kg-shadow: 0 6px 18px rgba(16, 38, 36, 0.08), 0 2px 4px rgba(16, 38, 36, 0.05);
+  --kg-shadow-lg: 0 22px 48px rgba(11, 46, 40, 0.16), 0 6px 14px rgba(11, 46, 40, 0.08);
+  --kg-glass: rgba(255, 255, 255, 0.86);
+
+  /* Motion */
+  --kg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kg-fast: 140ms;
+  --kg-med: 260ms;
+  --kg-slow: 600ms;
+
+  --kg-header-h: 60px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body,
 #root {
@@ -8,5 +74,160 @@ body,
 }
 
 body {
+  background: var(--kg-paper);
+  color: var(--kg-ink);
+  font-family: var(--kg-font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--kg-font-display);
+  color: var(--kg-ink);
+  font-weight: 700;
+  letter-spacing: -0.011em;
   margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--kg-teal-600);
+}
+
+:focus-visible {
+  outline: 2px solid var(--kg-teal-500);
+  outline-offset: 2px;
+}
+
+.kg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------
+   SHARED BUTTONS
+   -------------------------------------------------- */
+
+.kg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--kg-radius);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--kg-fast) ease,
+    border-color var(--kg-fast) ease,
+    box-shadow var(--kg-fast) ease,
+    transform var(--kg-fast) ease;
+}
+
+.kg-btn svg {
+  flex-shrink: 0;
+}
+
+.kg-btn:active {
+  transform: translateY(1px);
+}
+
+.kg-btn--primary {
+  background: var(--kg-forest-800);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(15, 61, 52, 0.22);
+}
+
+.kg-btn--primary:hover {
+  background: var(--kg-forest-700);
+}
+
+.kg-btn--ghost {
+  background: var(--kg-surface);
+  border-color: var(--kg-line);
+  color: var(--kg-ink-2);
+}
+
+.kg-btn--ghost:hover {
+  border-color: var(--kg-teal-300);
+  color: var(--kg-forest-800);
+}
+
+.kg-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* --------------------------------------------------
+   SHARED STATE MESSAGES
+   -------------------------------------------------- */
+
+.kg-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--kg-teal-100);
+  border-top-color: var(--kg-teal-600);
+  animation: kg-spin 0.8s linear infinite;
+}
+
+@keyframes kg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kg-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Respect reduced-motion preferences everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

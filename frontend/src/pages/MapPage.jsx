@@ -1,768 +1,423 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import L from "leaflet";
-
-import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
+import { GeoJSON, MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
-const API_BASE = "http://127.0.0.1:8000";
+import Brand from "../components/Brand";
+import Icon from "../components/Icon";
+import PlotSearch from "../components/PlotSearch";
+import MapControls from "../components/map/MapControls";
+import OrthophotoLayer from "../components/map/OrthophotoLayer";
+import ParcelLayer from "../components/map/ParcelLayer";
+import ParcelPopup from "../components/map/ParcelPopup";
+import { getLegacyParcel, getParcelLayer } from "../lib/api";
+import { NOT_AVAILABLE, cleanText } from "../lib/format";
+import { PRIMARY_FIELDS, formatField } from "../lib/parcelFields";
+import { mapPath, reportPath } from "../lib/routes";
+import "./MapPage.css";
 
-// --------------------------------------------------
-// MAP AUTO-ZOOM
-// --------------------------------------------------
+const KANDLA_CENTER = [23.0293, 70.1266];
 
-function ZoomToPlot({ geometry }) {
+const LAYER_INFO = {
+  ortho: { label: "Drone orthophoto", note: "KASEZ survey, TiTiler" },
+  parcels: { label: "Parcel boundaries", note: "323 recorded parcels" },
+  basemap: { label: "OpenStreetMap", note: "Street context outside the survey" },
+};
+
+function isWideScreen() {
+  return window.matchMedia("(min-width: 900px)").matches;
+}
+
+// Closest zoom used when fitting a parcel automatically (before the
+// one-level step back below).
+const PARCEL_FIT_MAX_ZOOM = 19;
+
+// Moves the map whenever the selection changes (or to the full layout).
+function MapViewport({ focusKey, selectedBounds, allBounds, fitAllRequest }) {
   const map = useMap();
 
   useEffect(() => {
-    if (!geometry) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wide = isWideScreen();
 
-    const bounds = L.geoJSON(geometry).getBounds();
+    if (selectedBounds?.isValid()) {
+      // Space kept clear of the selected-plot card and map controls.
+      const paddingTopLeft = L.point(wide ? 290 : 24, wide ? 40 : 24);
+      const paddingBottomRight = L.point(wide ? 80 : 24, wide ? 40 : 150);
 
-    if (bounds.isValid()) {
-      map.flyToBounds(bounds, {
-        paddingTopLeft: [40, 100],
-        paddingBottomRight: [40, 40],
-        maxZoom: 19,
-        duration: 1.5,
-      });
+      // One zoom level less than the zoom that fits the parcel, so the
+      // surrounding parcels and orthophoto stay in view. Only this automatic
+      // zoom changes; the user's manual zoom range is untouched.
+      const fitZoom = Math.min(
+        map.getBoundsZoom(selectedBounds, false, paddingTopLeft.add(paddingBottomRight)),
+        PARCEL_FIT_MAX_ZOOM,
+      );
+      const zoom = Math.max(map.getMinZoom(), fitZoom - 1);
+
+      // Centre on the parcel, shifted by half the padding difference so it
+      // sits in the clear part of the map rather than under the card.
+      const offset = paddingTopLeft.subtract(paddingBottomRight).divideBy(2);
+      const center = map.unproject(
+        map.project(selectedBounds.getCenter(), zoom).subtract(offset),
+        zoom,
+      );
+
+      map.flyTo(center, zoom, { duration: reduce ? 0 : 1.4 });
+    } else if (allBounds?.isValid()) {
+      map.fitBounds(allBounds, { padding: [32, 32], animate: !reduce });
     }
-  }, [geometry, map]);
+    // focusKey identifies the selection; bounds objects change identity on render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, fitAllRequest, map, Boolean(allBounds)]);
 
   return null;
 }
 
-// --------------------------------------------------
-// MAP PAGE
-// --------------------------------------------------
-
-function MapPage() {
-  const { plotId } = useParams();
-  const navigate = useNavigate();
-
-  const [plot, setPlot] = useState(null);
-  const [geometry, setGeometry] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // Header search state
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-
-  const searchRef = useRef(null);
-  const requestRef = useRef(0);
-
-  const [showParcelCard, setShowParcelCard] = useState(false);
-
-  // Fetch selected parcel.
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function fetchPlot() {
-      setLoading(true);
-      setError("");
-      setPlot(null);
-      setGeometry(null);
-      setShowParcelCard(false);
-
-      try {
-        const isSourcePlot = plotId?.startsWith("source-");
-
-        const endpoint = isSourcePlot
-          ? `${API_BASE}/source-parcels/${encodeURIComponent(
-              plotId.slice("source-".length),
-            )}`
-          : `${API_BASE}/parcels/${encodeURIComponent(plotId)}`;
-
-        const response = await fetch(endpoint, {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error(`Plot "${plotId}" was not found.`);
-          }
-
-          throw new Error(`Unable to fetch plot. HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (!data.geometry) {
-          throw new Error("This plot has no geometry to display.");
-        }
-
-        setPlot(data);
-        setGeometry(
-          typeof data.geometry === "string"
-            ? JSON.parse(data.geometry)
-            : data.geometry,
-        );
-      } catch (err) {
-        if (err.name === "AbortError") return;
-
-        console.error("Kandla plot API error:", err);
-        setError(err.message || "Unable to load plot.");
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    if (!plotId) {
-      setError("No plot ID was provided.");
-      setLoading(false);
-    } else {
-      fetchPlot();
-    }
-
-    return () => controller.abort();
-  }, [plotId]);
-
-  // Header autocomplete: same API as the home page.
-  useEffect(() => {
-    const searchQuery = query.trim();
-    const requestId = ++requestRef.current;
-
-    if (!searchQuery) return;
-
-    const timer = setTimeout(async () => {
-      setSearchLoading(true);
-      setSearchError("");
-
-      try {
-        const response = await fetch(
-          `${API_BASE}/search/plots?q=${encodeURIComponent(
-            searchQuery,
-          )}&limit=15`,
-        );
-
-        if (!response.ok) {
-          throw new Error(`Search failed (${response.status})`);
-        }
-
-        const data = await response.json();
-
-        if (requestId !== requestRef.current) return;
-
-        setSuggestions(data.results || []);
-        setActiveIndex(-1);
-      } catch (err) {
-        if (requestId !== requestRef.current) return;
-
-        setSuggestions([]);
-        setSearchError("Unable to search plots. Check the backend.");
-      } finally {
-        if (requestId === requestRef.current) {
-          setSearchLoading(false);
-        }
-      }
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  const selectPlot = (item) => {
-    if (item?.feature_pk == null) return;
-
-    setSearchOpen(false);
-    setSuggestions([]);
-    setQuery("");
-
-    navigate(`/map/plot/source-${item.feature_pk}`);
-  };
-
-  const handleSearchKeyDown = (event) => {
-    if (event.key === "Escape") {
-      setSearchOpen(false);
-      setActiveIndex(-1);
-      return;
-    }
-
-    if (event.key === "ArrowDown" && suggestions.length) {
-      event.preventDefault();
-      setActiveIndex((index) =>
-        index < suggestions.length - 1 ? index + 1 : 0,
-      );
-    }
-
-    if (event.key === "ArrowUp" && suggestions.length) {
-      event.preventDefault();
-      setActiveIndex((index) =>
-        index > 0 ? index - 1 : suggestions.length - 1,
-      );
-    }
-
-    if (event.key === "Enter" && suggestions.length) {
-      event.preventDefault();
-
-      if (activeIndex >= 0) {
-        selectPlot(suggestions[activeIndex]);
-      } else if (suggestions.length === 1) {
-        selectPlot(suggestions[0]);
-      }
-    }
-  };
-
-  const area = plot?.area_sq_m ?? plot?.area_sqm;
-
+// Compact summary of the active parcel (the searched plot, or the parcel
+// most recently clicked). Re-renders from the parcel's own properties.
+function SelectedPlotCard({ parcelKey, parcel, isSearched, onInfo, onReport, onZoom }) {
   return (
-    <div style={styles.page}>
-      {/* FULL-SCREEN MAP */}
-
-      {/* FULL-SCREEN MAP */}
-      <MapContainer
-        center={[23, 70]}
-        zoom={5}
-        minZoom={3}
-        maxZoom={19}
-        style={styles.map}
-      >
-        {/* Kandla orthophoto */}
-        <TileLayer
-          url="http://127.0.0.1:8001/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=C%3A%5C%5CUsers%5C%5CHP%5C%5CDownloads%5C%5Ckasez%20full%20map.tif"
-          attribution="Kandla Orthophoto"
-          minZoom={3}
-          maxZoom={19}
-          opacity={1}
-        />
-
-        {/* Selected parcel polygon */}
-        {geometry && (
-          <GeoJSON
-            key={plotId}
-            data={geometry}
-            style={{
-              color: "#00cbd8",
-              weight: 4,
-              opacity: 1,
-              fillColor: "#36c9c2",
-              fillOpacity: 0.25,
-            }}
-            onEachFeature={(_, layer) => {
-              const popup = document.createElement("div");
-              popup.className = "kandla-parcel-popup";
-
-              const heading = document.createElement("div");
-              heading.className = "kandla-popup-heading";
-              heading.textContent = "PARCEL INFORMATION";
-              popup.appendChild(heading);
-
-              const title = document.createElement("div");
-              title.className = "kandla-popup-title";
-              title.textContent = plot.plot_number || "Selected Parcel";
-              popup.appendChild(title);
-
-              const divider = document.createElement("div");
-              divider.className = "kandla-popup-divider";
-              popup.appendChild(divider);
-
-              const fields = [
-                ["Unit / Company", plot.unit_name],
-                ["Plot Number", plot.plot_number],
-                [
-                  "Area",
-                  area != null
-                    ? `${Number(area).toLocaleString("en-IN", {
-                        maximumFractionDigits: 2,
-                      })} m²`
-                    : null,
-                ],
-                ["Feature ID", plot.feature_pk ?? plot.id],
-              ];
-
-              fields.forEach(([label, value]) => {
-                const row = document.createElement("div");
-                row.className = "kandla-popup-row";
-
-                const labelElement = document.createElement("span");
-                labelElement.className = "kandla-popup-label";
-                labelElement.textContent = label;
-
-                const valueElement = document.createElement("span");
-                valueElement.className = "kandla-popup-value";
-                valueElement.textContent =
-                  value == null || value === ""
-                    ? "Not available"
-                    : String(value);
-
-                row.appendChild(labelElement);
-                row.appendChild(valueElement);
-                popup.appendChild(row);
-              });
-
-              const reportButton = document.createElement("button");
-              reportButton.type = "button";
-              reportButton.className = "kandla-report-button";
-              reportButton.textContent = "View Full Report →";
-
-              reportButton.addEventListener("click", () => {
-                const reportId = plot.feature_pk ?? plot.id;
-                navigate(`/report/plot/${encodeURIComponent(reportId)}`);
-              });
-
-              popup.appendChild(reportButton);
-
-              layer.bindPopup(popup, {
-                maxWidth: 280,
-                minWidth: 260,
-                closeButton: true,
-                autoPan: false,
-                autoClose: true,
-                className: "kandla-glass-popup",
-                offset: L.point(145, 0),
-              });
-            }}
-          />
-        )}
-
-        <ZoomToPlot geometry={geometry} />
-      </MapContainer>
-
-      {/* RIGHT-SIDE PARCEL INFORMATION CARD */}
-      {showParcelCard && plot && (
-        <aside
-          className="kandla-parcel-card"
-          style={{
-            position: "absolute",
-            zIndex: 1800,
-            top: "50%",
-            right: 18,
-            transform: "translateY(-50%)",
-            width: "min(320px, calc(100vw - 36px))",
-            maxHeight: "calc(100vh - 100px)",
-            overflowY: "auto",
-            boxSizing: "border-box",
-          }}
-        >
-          <button
-            type="button"
-            className="kandla-card-close"
-            onClick={() => setShowParcelCard(false)}
-            aria-label="Close parcel information"
-          >
-            ×
-          </button>
-
-          <div className="kandla-popup-heading">PARCEL INFORMATION</div>
-
-          <h3 className="kandla-popup-title">
-            {plot.plot_number || "Selected Parcel"}
-          </h3>
-
-          <div className="kandla-popup-divider" />
-
-          {[
-            ["Unit / Company", plot.unit_name],
-            ["Plot Number", plot.plot_number],
-            [
-              "Area",
-              area == null
-                ? null
-                : `${Number(area).toLocaleString("en-IN", {
-                    maximumFractionDigits: 2,
-                  })} m²`,
-            ],
-            ["Feature ID", plot.feature_pk ?? plot.id],
-          ].map(([label, value]) => (
-            <div className="kandla-popup-row" key={label}>
-              <span className="kandla-popup-label">{label}</span>
-
-              <span className="kandla-popup-value">
-                {value == null || value === ""
-                  ? "Not available"
-                  : String(value)}
-              </span>
-            </div>
-          ))}
-
-          <button
-            type="button"
-            className="kandla-report-button"
-            onClick={() =>
-              navigate(
-                `/report/plot/${encodeURIComponent(
-                  plot.feature_pk ?? plot.id,
-                )}`,
-              )
-            }
-          >
-            View Full Report →
-          </button>
-        </aside>
-      )}
-
-      {/* FLOATING HEADER */}
-      <header style={styles.header}>
-        {/* LEFT: BACK BUTTON + BRAND */}
-        <div style={styles.brandGroup}>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            style={styles.backButton}
-            aria-label="Back to home"
-            title="Back to search"
-          >
-            <span style={{ fontSize: 22 }}>←</span>
-          </button>
-
-          <Link to="/" style={styles.brand}>
-            <span style={styles.logo}>✦</span>
-
-            <span>
-              <strong style={styles.brandTitle}>
-                KANDLA <span style={{ color: "#55e5e2" }}>GIS</span>
-              </strong>
-              <small style={styles.brandCaption}>LAND INTELLIGENCE</small>
-            </span>
-          </Link>
-        </div>
-
-        {/* RIGHT: PLOT SEARCH */}
-        <div
-          style={styles.searchContainer}
-          ref={searchRef}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setSearchOpen(false);
-            }
-          }}
-        >
-          <span style={styles.searchIcon}>⌕</span>
-
-          <input
-            value={query}
-            type="text"
-            autoComplete="off"
-            placeholder="Search plot number..."
-            aria-label="Search plot number"
-            aria-expanded={searchOpen && suggestions.length > 0}
-            onFocus={() => setSearchOpen(true)}
-            onChange={(event) => {
-              const value = event.target.value;
-
-              setQuery(value);
-              setSearchOpen(true);
-              setActiveIndex(-1);
-
-              if (!value.trim()) {
-                requestRef.current += 1;
-                setSuggestions([]);
-                setSearchError("");
-                setSearchLoading(false);
-              }
-            }}
-            onKeyDown={handleSearchKeyDown}
-            style={styles.searchInput}
-          />
-
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                requestRef.current += 1;
-                setQuery("");
-                setSuggestions([]);
-                setSearchError("");
-                setSearchLoading(false);
-                setSearchOpen(true);
-              }}
-              style={styles.clearButton}
-            >
-              ×
+    <section
+      className={`kg-selected-card ${isSearched ? "" : "is-clicked"}`}
+      aria-label="Selected plot"
+      aria-live="polite"
+    >
+      <header>
+        <span className="kg-selected-badge">
+          <span className="kg-selected-dot" />
+          {isSearched ? "Selected plot" : "Clicked parcel"}
+        </span>
+        <span className="kg-selected-tools">
+          {onInfo && (
+            <button type="button" onClick={onInfo} aria-label="Show parcel details" title="Details">
+              <Icon name="info" size={15} />
             </button>
           )}
-
-          {/* AUTOCOMPLETE DROPDOWN */}
-          {searchOpen && query.trim() && (
-            <div style={styles.suggestions}>
-              {searchLoading && (
-                <div style={styles.message}>Searching plots...</div>
-              )}
-
-              {!searchLoading && searchError && (
-                <div style={styles.message}>{searchError}</div>
-              )}
-
-              {!searchLoading && !searchError && suggestions.length === 0 && (
-                <div style={styles.message}>No matching plots found.</div>
-              )}
-
-              {!searchLoading &&
-                suggestions.map((item, index) => (
-                  <button
-                    type="button"
-                    key={`${item.lookup_id}-${item.feature_pk}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => selectPlot(item)}
-                    style={{
-                      ...styles.suggestion,
-                      ...(activeIndex === index ? styles.suggestionActive : {}),
-                    }}
-                  >
-                    <span style={styles.suggestionText}>
-                      <strong>{item.plot_number}</strong>
-                      <small>{item.unit_name || "Unit name unavailable"}</small>
-                    </span>
-
-                    <span style={styles.area}>
-                      {item.area_sq_m != null
-                        ? `${Number(item.area_sq_m).toLocaleString("en-IN", {
-                            maximumFractionDigits: 2,
-                          })} m²`
-                        : ""}
-                    </span>
-                  </button>
-                ))}
-            </div>
-          )}
-        </div>
+          <button type="button" onClick={onZoom} aria-label="Zoom to parcel" title="Zoom to parcel">
+            <Icon name="target" size={15} />
+          </button>
+        </span>
       </header>
 
-      {/* LOADING / ERROR NOTICE */}
-      {(loading || error) && (
-        <div style={styles.statusCard}>
-          {loading ? (
-            <>Loading parcel...</>
-          ) : (
-            <>
-              <strong>Unable to load parcel</strong>
-              <div>{error}</div>
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                style={styles.errorBack}
+      {/* Same four fields, same order as the parcel popup. */}
+      <dl className="kg-selected-body" key={parcelKey}>
+        {PRIMARY_FIELDS.map((field) => {
+          const value = formatField(field, parcel[field.key]);
+          return (
+            <div key={field.key}>
+              <dt>{field.label}</dt>
+              <dd
+                className={
+                  value == null ? "is-muted" : field.key === "plot_number" ? "is-primary" : ""
+                }
               >
-                Back to search
-              </button>
-            </>
-          )}
-        </div>
+                {value ?? NOT_AVAILABLE}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+
+      {onReport && (
+        <button type="button" className="kg-selected-report" onClick={onReport}>
+          View full report
+          <Icon name="arrowRight" size={14} />
+        </button>
       )}
-    </div>
+    </section>
   );
 }
 
-// --------------------------------------------------
-// HEADER STYLES
-// --------------------------------------------------
+function Legend() {
+  return (
+    <aside className="kg-legend" aria-label="Legend">
+      <p>Legend</p>
+      <ul>
+        <li><span className="kg-legend-swatch is-selected" />Selected plot</li>
+        <li><span className="kg-legend-swatch is-active" />Clicked parcel</li>
+        <li><span className="kg-legend-swatch" />Other parcels</li>
+      </ul>
+    </aside>
+  );
+}
 
-const styles = {
-  page: {
-    height: "100vh",
-    width: "100%",
-    position: "fixed",
-    inset: 0,
-    overflow: "hidden",
-    fontFamily: "Inter, Arial, sans-serif",
-    background: "#e5e7eb",
-  },
+function MapPage() {
+  // /map/parcel/:parcelId — parcel id from the 19-11-2026 data.
+  // /map/plot/:plotId — original kandla_parcels demo links only
+  // (numeric source-N links are redirected before reaching this page).
+  const { parcelId, plotId: legacyId } = useParams();
+  const navigate = useNavigate();
 
-  map: {
-    position: "absolute",
-    inset: 0,
-    height: "100%",
-    width: "100%",
-  },
+  const sourcePk = parcelId ?? null;
+  // Identifies the current URL; a parcel click belongs to the URL it happened on.
+  const routeKey = parcelId ?? legacyId ?? null;
 
-  header: {
-    position: "fixed",
-    zIndex: 2000,
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 54,
-    minHeight: 0,
-    boxSizing: "border-box",
-    padding: "5px 18px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 14,
-    border: "none",
-    borderBottom: "1px solid rgba(66, 83, 80, 0.2)",
-    borderRadius: 0,
-    background: "rgba(244, 244, 235, 0.96)",
-    boxShadow: "0 2px 8px rgba(28, 38, 34, 0.16)",
-    color: "#263b3b",
-  },
+  const [layerData, setLayerData] = useState(null);
+  const [layerError, setLayerError] = useState("");
+  const [legacy, setLegacy] = useState({ id: null, data: null, error: "" });
+  const [active, setActive] = useState(null);
+  const [fitAllRequest, setFitAllRequest] = useState(0);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [visibleLayers, setVisibleLayers] = useState({
+    ortho: true,
+    parcels: true,
+    basemap: false,
+  });
+  const [imagery, setImagery] = useState({ state: "loading", errors: 0 });
+  const [imageryRetry, setImageryRetry] = useState(0);
 
-  brandGroup: {
-    display: "flex",
-    alignItems: "center",
-    gap: 14,
-    minWidth: 0,
-  },
+  // Full parcel layer (shared cache with the home page).
+  useEffect(() => {
+    let alive = true;
+    getParcelLayer()
+      .then((data) => alive && setLayerData(data))
+      .catch((error) => alive && setLayerError(error.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  backButton: {
-    width: 34,
-    height: 34,
-    display: "grid",
-    placeItems: "center",
-    flexShrink: 0,
-    borderRadius: 8,
-    border: "1px solid #d1d9d2",
-    background: "#ffffff",
-    color: "#385653",
-    cursor: "pointer",
-  },
+  // Older links (/map/plot/plots_no.278) still use the original endpoint.
+  useEffect(() => {
+    if (!legacyId) return undefined;
+    const controller = new AbortController();
+    getLegacyParcel(legacyId, { signal: controller.signal })
+      .then((data) => setLegacy({ id: legacyId, data, error: "" }))
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setLegacy({ id: legacyId, data: null, error: error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [legacyId]);
 
-  brand: {
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    color: "#ffffff",
-    textDecoration: "none",
-  },
+  const featuresByPk = useMemo(() => {
+    const map = new Map();
+    layerData?.features.forEach((feature) => map.set(feature.properties.parcel_id, feature));
+    return map;
+  }, [layerData]);
 
-  logo: {
-    width: 30,
-    height: 30,
-    display: "grid",
-    placeItems: "center",
-    borderRadius: 8,
-    color: "#ffffff",
-    fontSize: 19,
-    background: "#628b82",
-  },
+  const allBounds = useMemo(
+    () => (layerData ? L.geoJSON(layerData).getBounds() : null),
+    [layerData],
+  );
 
-  brandTitle: {
-    display: "block",
-    fontSize: 13,
-    letterSpacing: 0.7,
-    whiteSpace: "nowrap",
-    color: "#263b3b",
-  },
+  const selectedFeature = sourcePk != null ? featuresByPk.get(sourcePk) : null;
+  const legacyData = legacy.id === legacyId ? legacy.data : null;
+  const legacyError = legacy.id === legacyId ? legacy.error : "";
 
-  brandCaption: {
-    display: "block",
-    marginTop: 1,
-    color: "#71817c",
-    fontSize: 7,
-    letterSpacing: 1.3,
-  },
+  const selectedBounds = useMemo(() => {
+    if (selectedFeature) return L.geoJSON(selectedFeature).getBounds();
+    if (legacyData?.geometry) return L.geoJSON(legacyData.geometry).getBounds();
+    return null;
+  }, [selectedFeature, legacyData]);
 
-  searchContainer: {
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-    gap: 7,
-    width: 270,
-    maxWidth: "45%",
-    height: 36,
-    boxSizing: "border-box",
-    padding: "0 10px",
-    border: "1px solid #cbd6d0",
-    borderRadius: 8,
-    background: "#ffffff",
-  },
+  const selectedPlot = selectedFeature?.properties ?? legacyData ?? null;
+  const searchedPk = selectedFeature ? sourcePk : null;
 
-  searchIcon: {
-    color: "#628b82",
-    fontSize: 22,
-    lineHeight: 1,
-  },
+  // One active parcel drives the card, popup, highlight and zoom button.
+  // A click belongs to the URL it happened on, so navigating to another
+  // plot (search, Select, browser back) resets it to the searched plot.
+  const clicked = active?.routeKey === routeKey ? active : null;
+  const activePk = clicked ? clicked.pk : searchedPk;
+  const activeFeature = activePk != null ? featuresByPk.get(activePk) : null;
+  const activeParcel = activeFeature?.properties ?? (clicked ? null : legacyData);
+  const openPopup = clicked?.popupOpen && activeFeature ? clicked : null;
 
-  searchInput: {
-    flex: 1,
-    width: 0,
-    minWidth: 0,
-    outline: "none",
-    border: "none",
-    background: "transparent",
-    color: "#263b3b",
-    fontSize: 12,
-  },
+  const activeBounds = useMemo(
+    () => (activeFeature ? L.geoJSON(activeFeature).getBounds() : selectedBounds),
+    [activeFeature, selectedBounds],
+  );
 
-  clearButton: {
-    border: "none",
-    background: "transparent",
-    color: "#9fb5c5",
-    fontSize: 21,
-    cursor: "pointer",
-  },
+  const handleActivate = useCallback(
+    (pk, latlng) => setActive({ pk, latlng, routeKey, popupOpen: true }),
+    [routeKey],
+  );
 
-  suggestions: {
-    position: "absolute",
-    top: "calc(100% + 10px)",
-    right: 0,
-    width: "min(420px, 85vw)",
-    maxHeight: "min(420px, 65vh)",
-    overflowY: "auto",
-    border: "1px solid rgba(105,225,226,0.25)",
-    borderRadius: 14,
-    background: "#101b27",
-    color: "#f5f8fb",
-    boxShadow: "0 16px 40px rgba(0,0,0,0.35)",
-  },
+  const selectPlot = (id) => navigate(mapPath(id));
 
-  suggestion: {
-    width: "100%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    padding: "13px 15px",
-    border: "none",
-    borderBottom: "1px solid rgba(255,255,255,0.08)",
-    background: "transparent",
-    color: "#ffffff",
-    textAlign: "left",
-    cursor: "pointer",
-  },
+  const notFound =
+    (sourcePk != null && layerData && !selectedFeature) || Boolean(legacyError);
 
-  suggestionActive: {
-    background: "rgba(76, 218, 221, 0.14)",
-  },
+  const layerList = Object.entries(LAYER_INFO).map(([id, info]) => ({
+    id,
+    ...info,
+    visible: visibleLayers[id],
+  }));
 
-  suggestionText: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 5,
-    minWidth: 0,
-  },
+  return (
+    <div className="kg-map-page">
+      <header className="kg-map-header">
+        <div className="kg-map-header-left">
+          <Link to="/" className="kg-map-home" aria-label="Back to home" title="Back to home">
+            <Icon name="arrowLeft" size={18} />
+          </Link>
+          <Brand compact />
 
-  area: {
-    flexShrink: 0,
-    color: "#a8c5d4",
-    fontSize: 11,
-  },
+          <nav className="kg-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/map">Parcel map</Link>
+            {selectedPlot && (
+              <>
+                <span aria-hidden="true">/</span>
+                <strong>
+                  {cleanText(selectedPlot.plot_number)
+                    ? `Plot ${cleanText(selectedPlot.plot_number)}`
+                    : "Selected parcel"}
+                </strong>
+              </>
+            )}
+          </nav>
+        </div>
 
-  message: {
-    padding: 16,
-    color: "#b8c8d5",
-    fontSize: 13,
-  },
+        <div className="kg-map-header-search">
+          <PlotSearch
+            variant="compact"
+            onSelect={(item) => selectPlot(item.parcel_id)}
+          />
+        </div>
 
-  statusCard: {
-    position: "absolute",
-    zIndex: 1500,
-    top: 100,
-    left: 20,
-    maxWidth: 340,
-    padding: 16,
-    borderRadius: 12,
-    background: "#ffffff",
-    color: "#17202a",
-    boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
-  },
+        {!layerData && !layerError && <div className="kg-map-progress" aria-label="Loading parcels" />}
+      </header>
 
-  errorBack: {
-    marginTop: 10,
-    padding: "7px 12px",
-    border: "none",
-    borderRadius: 8,
-    background: "#0e2532",
-    color: "#ffffff",
-    cursor: "pointer",
-  },
-};
+      <div className={`kg-map-stage ${openPopup ? "has-popup" : ""}`}>
+        <MapContainer
+          center={KANDLA_CENTER}
+          zoom={15}
+          minZoom={12}
+          maxZoom={21}
+          zoomControl={false}
+          className="kg-map"
+          attributionControl
+        >
+          {visibleLayers.basemap && (
+            <TileLayer
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              maxZoom={21}
+              maxNativeZoom={19}
+            />
+          )}
+
+          {/* Kandla orthophoto */}
+          {visibleLayers.ortho && (
+            <OrthophotoLayer onStatus={setImagery} retryKey={imageryRetry} />
+          )}
+
+          <ParcelLayer
+            data={layerData}
+            selectedPk={searchedPk}
+            activePk={clicked?.pk ?? null}
+            visible={visibleLayers.parcels}
+            onActivate={handleActivate}
+          />
+
+          {/* Older parcel links: draw the legacy geometry as the selection. */}
+          {legacyData?.geometry && (
+            <GeoJSON
+              key={legacyId}
+              data={legacyData.geometry}
+              pathOptions={{ className: "kg-parcel is-selected", interactive: false }}
+            />
+          )}
+
+          {openPopup && (
+            <ParcelPopup
+              key={`${openPopup.pk}-${openPopup.latlng.lat}`}
+              parcel={activeFeature.properties}
+              position={openPopup.latlng}
+              isSelected={openPopup.pk === searchedPk}
+              onClose={() =>
+                // Closing the popup keeps the parcel active in the card.
+                setActive((current) =>
+                  current?.pk === openPopup.pk ? { ...current, popupOpen: false } : current,
+                )
+              }
+              onOpenReport={() => navigate(reportPath(openPopup.pk))}
+              onSelect={() => selectPlot(openPopup.pk)}
+            />
+          )}
+
+          <MapViewport
+            focusKey={`${routeKey ?? "all"}-${Boolean(selectedBounds)}-${focusNonce}`}
+            selectedBounds={activeBounds}
+            allBounds={allBounds}
+            fitAllRequest={fitAllRequest}
+          />
+
+          <MapControls
+            layers={layerList}
+            onToggleLayer={(id) =>
+              setVisibleLayers((layers) => ({ ...layers, [id]: !layers[id] }))
+            }
+            hasSelection={Boolean(activeBounds)}
+            onFitSelected={() => setFocusNonce((value) => value + 1)}
+            onFitAll={() => {
+              if (routeKey) navigate("/map");
+              else setFitAllRequest((value) => value + 1);
+            }}
+          />
+        </MapContainer>
+
+        {activeParcel && (
+          <SelectedPlotCard
+            parcelKey={activePk ?? legacyId}
+            parcel={activeParcel}
+            isSearched={!clicked || clicked.pk === searchedPk}
+            onZoom={() => setFocusNonce((value) => value + 1)}
+            onReport={activePk != null ? () => navigate(reportPath(activePk)) : null}
+            onInfo={
+              activeFeature
+                ? () => handleActivate(activePk, activeBounds.getCenter())
+                : null
+            }
+          />
+        )}
+
+        {!routeKey && layerData && !activeParcel && (
+          <div className="kg-map-hint">
+            <Icon name="info" size={16} />
+            Click any parcel for details, or search a plot number above.
+          </div>
+        )}
+
+        <Legend />
+
+        {visibleLayers.ortho && imagery.state === "loading" && (
+          <div className="kg-imagery-status" role="status">
+            <span className="kg-imagery-pulse" />
+            Loading detailed aerial imagery…
+          </div>
+        )}
+
+        {visibleLayers.ortho && imagery.state === "error" && (
+          <div className="kg-imagery-status is-error" role="alert">
+            <Icon name="alert" size={15} />
+            {imagery.errors === 1
+              ? "1 imagery tile could not be loaded."
+              : `${imagery.errors} imagery tiles could not be loaded.`}
+            <button type="button" onClick={() => setImageryRetry((value) => value + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {(layerError || notFound) && (
+          <div className="kg-map-toast" role="alert">
+            <Icon name="alert" size={18} />
+            <div>
+              <strong>{layerError ? "Parcels could not be loaded" : "Plot not found"}</strong>
+              <span>
+                {layerError ||
+                  legacyError ||
+                  "This plot is not in the parcel layer. Search for another plot number."}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default MapPage;

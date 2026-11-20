@@ -1,0 +1,412 @@
+/* --------------------------------------------------
+   PARCEL INFORMATION REPORT
+   -------------------------------------------------- */
+
+.rp-page {
+  min-height: 100vh;
+  padding-bottom: 64px;
+  background: #eceeea;
+}
+
+/* ---------- Toolbar (screen only) ---------- */
+
+.rp-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--kg-line);
+}
+
+.rp-toolbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(880px, 100% - 32px);
+  height: 60px;
+  margin: 0 auto;
+}
+
+/* ---------- Document sheet ---------- */
+
+.rp-sheet {
+  width: min(880px, 100% - 32px);
+  margin: 28px auto 0;
+  border-radius: var(--kg-radius-lg);
+  background: var(--kg-surface);
+  box-shadow: var(--kg-shadow-lg);
+  overflow: hidden;
+  animation: rp-rise 480ms var(--kg-ease) both;
+}
+
+/* ---------- A. Heading ---------- */
+
+.rp-header-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px clamp(20px, 5vw, 48px);
+  background: var(--kg-forest-800);
+  color: #fff;
+}
+
+.rp-header-band .kg-brand-text {
+  display: flex;
+}
+
+.rp-header-generated {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12.5px;
+}
+
+.rp-header-body {
+  padding: 28px clamp(20px, 5vw, 48px) 26px;
+  border-bottom: 1px solid var(--kg-line);
+}
+
+.rp-kicker {
+  margin: 0;
+  color: var(--kg-teal-600);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.rp-header-body h1 {
+  margin-top: 4px;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--kg-forest-900);
+}
+
+.rp-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin: 20px 0 0;
+  padding-top: 18px;
+  border-top: 1px dashed var(--kg-line);
+}
+
+.rp-identity dt {
+  color: var(--kg-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rp-identity dd {
+  margin: 3px 0 0;
+  color: var(--kg-ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Sections ---------- */
+
+/* Sections slide in but are never transparent, so the report is always
+   readable (and printable) even before the entrance finishes. */
+.rp-section {
+  padding: 26px clamp(20px, 5vw, 48px);
+  animation: rp-rise 500ms var(--kg-ease) both;
+}
+
+@keyframes rp-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.rp-section + .rp-section {
+  border-top: 1px solid var(--kg-line-2);
+}
+
+.rp-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--kg-forest-900);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.rp-section-title span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--kg-teal-50);
+  color: var(--kg-teal-600);
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+/* ---------- B. Primary information (2 x 2, fixed order) ---------- */
+
+.rp-primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.rp-primary-card {
+  padding: 16px 18px;
+  border-radius: var(--kg-radius);
+  border: 1px solid var(--kg-line);
+  background: var(--kg-paper);
+  transition:
+    border-color var(--kg-med) ease,
+    box-shadow var(--kg-med) var(--kg-ease);
+}
+
+.rp-primary-card:hover {
+  border-color: var(--kg-teal-100);
+  box-shadow: var(--kg-shadow-sm);
+}
+
+.rp-primary-card dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--kg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rp-primary-card dt svg {
+  color: var(--kg-teal-600);
+}
+
+.rp-primary-card dd {
+  margin: 6px 0 0;
+  color: var(--kg-ink);
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rp-primary-card--unit_name dd {
+  color: var(--kg-forest-900);
+}
+
+.rp-primary-card--plot_number dd {
+  color: var(--kg-teal-600);
+}
+
+.rp-primary-card dd.is-missing {
+  color: var(--kg-subtle);
+  font-size: 15px;
+  font-weight: 500;
+  font-style: italic;
+}
+
+/* ---------- C / D. Field lists ---------- */
+
+.rp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--kg-line);
+  border-radius: var(--kg-radius);
+  overflow: hidden;
+}
+
+.rp-field {
+  padding: 14px 18px;
+}
+
+.rp-field + .rp-field {
+  border-left: 1px solid var(--kg-line);
+}
+
+.rp-field dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--kg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rp-field dt svg {
+  color: var(--kg-teal-600);
+}
+
+.rp-field dd {
+  margin: 5px 0 0;
+  color: var(--kg-ink);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-field dd.is-missing {
+  color: var(--kg-subtle);
+  font-size: 14.5px;
+  font-weight: 500;
+  font-style: italic;
+}
+
+/* ---------- Footer ---------- */
+
+.rp-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(20px, 5vw, 48px);
+  border-top: 1px solid var(--kg-line);
+  background: var(--kg-paper);
+  color: var(--kg-subtle);
+  font-size: 11.5px;
+}
+
+/* ---------- Loading / error ---------- */
+
+.rp-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, 100% - 32px);
+  margin: 18vh auto 0;
+  padding: 36px;
+  border-radius: var(--kg-radius-lg);
+  background: var(--kg-surface);
+  box-shadow: var(--kg-shadow);
+  color: var(--kg-ink-2);
+  text-align: center;
+}
+
+.rp-state--error svg {
+  color: var(--kg-danger);
+}
+
+.rp-state h1 {
+  font-size: 22px;
+}
+
+.rp-state p {
+  margin: 0 0 8px;
+  color: var(--kg-muted);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 680px) {
+  .rp-identity {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rp-identity div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .rp-primary,
+  .rp-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .rp-field + .rp-field {
+    border-left: 0;
+    border-top: 1px solid var(--kg-line);
+  }
+
+  .rp-header-generated {
+    display: none;
+  }
+
+  .rp-footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rp-toolbar .kg-btn span {
+    display: none;
+  }
+
+  .rp-toolbar .kg-btn {
+    width: 40px;
+    padding: 0;
+  }
+}
+
+/* ---------- Print ---------- */
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body,
+  .rp-page {
+    background: #fff;
+  }
+
+  .rp-page {
+    padding: 0;
+  }
+
+  .rp-toolbar {
+    display: none;
+  }
+
+  .rp-sheet {
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border: 1px solid #d5dbd8;
+  }
+
+  .rp-sheet,
+  .rp-section {
+    animation: none;
+  }
+
+  .rp-section,
+  .rp-primary,
+  .rp-fields {
+    break-inside: avoid;
+  }
+
+  .rp-primary,
+  .rp-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rp-identity {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .rp-primary-card:hover {
+    box-shadow: none;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
