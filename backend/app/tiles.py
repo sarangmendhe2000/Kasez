@@ -51,22 +51,39 @@ class _Cache:
         self._version_checked = 0.0
         self._size = None
         self._writes = 0
+        # False while the GeoTIFF cannot be read (e.g. its drive is unplugged).
+        self.source_available = True
 
     # ---------- raster version ----------
 
     def version(self):
-        """Short token for the current GeoTIFF, re-checked at most every 30 s."""
+        """Short token for the current GeoTIFF, re-checked at most every 30 s.
+
+        If the GeoTIFF is not reachable, the newest cache version on disk is
+        used instead, so tiles already rendered keep being served. Nothing is
+        deleted in that state; versions are only reconciled once the file is
+        readable again.
+        """
         now = time.monotonic()
         if self._version and now - self._version_checked < 30:
             return self._version
         try:
             stat = os.stat(ORTHOPHOTO_PATH)
         except OSError:
-            self._version = None
-            raise HTTPException(
-                status_code=503,
-                detail="The orthophoto file is not reachable. Check that its drive is connected.",
-            )
+            self.source_available = False
+            fallback = self._latest_cached_version()
+            if fallback is None:
+                self._version = None
+                raise HTTPException(
+                    status_code=503,
+                    detail="The orthophoto file is not reachable and no tiles are cached. "
+                    "Check that its drive is connected.",
+                )
+            self._version = fallback
+            self._version_checked = now
+            return fallback
+
+        self.source_available = True
         token = hashlib.sha1(
             f"{os.path.abspath(ORTHOPHOTO_PATH)}|{stat.st_size}|{int(stat.st_mtime)}".encode()
         ).hexdigest()[:12]
@@ -75,6 +92,16 @@ class _Cache:
             self._drop_old_versions(token)
         self._version_checked = now
         return token
+
+    @staticmethod
+    def _latest_cached_version():
+        """Name of the most recently written cache version folder, if any."""
+        if not CACHE_DIR.exists():
+            return None
+        folders = [child for child in CACHE_DIR.iterdir() if child.is_dir()]
+        if not folders:
+            return None
+        return max(folders, key=lambda folder: folder.stat().st_mtime).name
 
     def _drop_old_versions(self, keep):
         if not CACHE_DIR.exists():
@@ -169,6 +196,13 @@ def _serve(request: Request, key: str, path: Path, render) -> Response:
         cache.touch(path)
         return FileResponse(path, media_type="image/webp", headers={**headers, "X-Tile-Cache": "HIT"})
 
+    # Offline: only tiles already in the cache can be served.
+    if not cache.source_available:
+        raise HTTPException(
+            status_code=503,
+            detail="The orthophoto file is not reachable and this tile has not been cached yet.",
+        )
+
     # Concurrent requests for the same tile wait for one render.
     lock = cache.lock_for(str(path))
     with lock:
@@ -183,9 +217,12 @@ def _serve(request: Request, key: str, path: Path, render) -> Response:
 
 @router.get("/info")
 def ortho_info():
+    version = cache.version()
     return {
         "bounds": BOUNDS,
-        "version": cache.version(),
+        "version": version,
+        # False: serving cached tiles only, because the GeoTIFF is unreachable.
+        "source_available": cache.source_available,
         "tile_url": "/tiles/ortho/{z}/{x}/{y}.webp",
         "tile_size": 512,
         "preview_url": "/tiles/ortho/preview.webp",
