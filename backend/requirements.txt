@@ -1,0 +1,18 @@
+# Kandla GIS backend + TiTiler (one virtual environment)
+# Verified on Windows 10, Python 3.11.9 (2026-11-23).
+# The original dev laptop used Python 3.12+ with rasterio 1.5.2 / GDAL 3.12.2;
+# on Python 3.11 pip resolves rasterio 1.4.4 (bundled GDAL 3.10.3, PROJ 9.6.0).
+
+# API
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+python-dotenv==1.2.4
+
+# Database (app/database.py uses the psycopg 3 driver: postgresql+psycopg)
+SQLAlchemy==2.1.9
+GeoAlchemy2==0.21.0
+psycopg[binary]==3.3.9
+psycopg2-binary==2.9.13
+
+# Orthophoto tile server (backend/run_titiler.py); pulls rasterio, rio-tiler, rio-cogeo
+titiler.application==2.4.0

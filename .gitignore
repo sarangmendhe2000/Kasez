@@ -23,3 +23,44 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local GIS data: orthophotos, rasters, shapefiles, tile caches.
+# (kandla_parcels.gpkg was committed before this rule and stays tracked.)
+data/
+tile_cache/
+*.tif
+*.tiff
+*.TIF
+*.TIFF
+*.ecw
+*.jp2
+*.vrt
+*.ovr
+*.aux.xml
+*.msk
+*.shp
+*.shp.xml
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.sbn
+*.sbx
+*.qmd
+*.gpkg
+*.zip
+*.7z
+
+# Database dumps, backups and rollback scripts (kept locally, e.g. under data/)
+*.sql
+*.dump
+*.backup
+*.bak
+*.tar
+*.tar.gz
+
+# Environment files under any name, and temporary files
+*.env
+tmp/
+temp/
+*.tmp
