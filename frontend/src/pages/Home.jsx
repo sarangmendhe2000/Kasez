@@ -1,586 +1,331 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import Brand from "../components/Brand";
+import Icon from "../components/Icon";
+import PlotSearch from "../components/PlotSearch";
+import { getParcelLayer } from "../lib/api";
+import { cleanText, formatArea, formatNumber } from "../lib/format";
+import { mapPath } from "../lib/routes";
+import heroImage from "../assets/imagery/kasez-orthophoto-hero.jpg";
+import { HERO_PARCELS, HERO_VIEWBOX } from "../assets/imagery/heroParcels";
 import "./Home.css";
 
-const API_BASE = "http://127.0.0.1:8000";
+// Real parcels used as quick-start examples (parcel ids: NZ 9, NZ 10, NZ 11).
+const SAMPLE_FEATURES = ["plots_no.4", "plots_no.2", "plots_no.9"];
+
+// Large parcels inside the hero crop, cycled as a gentle highlight.
+const HIGHLIGHT_PARCELS = HERO_PARCELS.filter((parcel) => cleanText(parcel.plot)).slice(0, 14);
+
+function useParcelStats() {
+  const [layer, setLayer] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    getParcelLayer()
+      .then((data) => alive && setLayer(data))
+      .catch(() => alive && setLayer(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return useMemo(() => {
+    if (!layer) return { layer, stats: null };
+
+    const features = layer.features;
+    const totalArea = features.reduce(
+      (sum, feature) => sum + (feature.properties.area_as_per_drone ?? 0),
+      0,
+    );
+    const units = new Set(
+      features.map((feature) => cleanText(feature.properties.unit_name)).filter(Boolean),
+    );
+
+    return {
+      layer,
+      stats: {
+        parcels: features.length,
+        hectares: totalArea / 10000,
+        units: units.size,
+      },
+    };
+  }, [layer]);
+}
+
+// Subtle pointer parallax on the hero imagery (disabled for touch and reduced motion).
+function useParallax(ref) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    if (reduce || coarse) return undefined;
+
+    let frame = 0;
+
+    const onMove = (event) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const x = event.clientX / window.innerWidth - 0.5;
+        const y = event.clientY / window.innerHeight - 0.5;
+        element.style.setProperty("--px", `${(-x * 18).toFixed(1)}px`);
+        element.style.setProperty("--py", `${(-y * 12).toFixed(1)}px`);
+      });
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, [ref]);
+}
+
+function HeroMedia() {
+  const mediaRef = useRef(null);
+  const [highlight, setHighlight] = useState(0);
+
+  useParallax(mediaRef);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
+    const timer = window.setInterval(
+      () => setHighlight((index) => (index + 1) % HIGHLIGHT_PARCELS.length),
+      2600,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const active = HIGHLIGHT_PARCELS[highlight];
+
+  return (
+    <div className="home-hero-media" ref={mediaRef} aria-hidden="true">
+      <div className="home-hero-layer">
+        <img src={heroImage} alt="" className="home-hero-image" />
+
+        <svg
+          className="home-hero-parcels"
+          viewBox={HERO_VIEWBOX}
+          preserveAspectRatio="xMidYMid slice"
+        >
+          {HERO_PARCELS.map((parcel, index) => (
+            <path
+              key={parcel.pk}
+              d={parcel.d}
+              className={parcel.pk === active?.pk ? "is-highlight" : ""}
+              style={{ animationDelay: `${300 + (index % 40) * 35}ms` }}
+            />
+          ))}
+        </svg>
+      </div>
+
+      {active && (
+        <div className="home-hero-tag" key={active.pk}>
+          <span className="home-hero-tag-dot" />
+          Plot {active.plot}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Home() {
   const navigate = useNavigate();
+  const { layer, stats } = useParcelStats();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const [plotNumber, setPlotNumber] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const openPlot = (item) => navigate(mapPath(item.parcel_id));
 
-  const searchRef = useRef(null);
-  const requestRef = useRef(0);
-
-  // Fetch plot suggestions with a debounce.
-  useEffect(() => {
-    const query = plotNumber.trim();
-    const requestId = ++requestRef.current;
-
-    if (!query) {
-      return undefined;
-    }
-
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const response = await fetch(
-          `${API_BASE}/search/plots?q=${encodeURIComponent(query)}&limit=15`
-        );
-
-        if (!response.ok) {
-          throw new Error(`Search failed (${response.status})`);
-        }
-
-        const data = await response.json();
-
-        if (requestId !== requestRef.current) return;
-
-        setSuggestions(data.results || []);
-        setActiveIndex(-1);
-      } catch {
-        if (requestId !== requestRef.current) return;
-
-        setSuggestions([]);
-        setError(
-          "Unable to search plots. Please check that the backend is running."
-        );
-      } finally {
-        if (requestId === requestRef.current) {
-          setLoading(false);
-        }
-      }
-    }, 300);
-
-    return () => window.clearTimeout(timer);
-  }, [plotNumber]);
-
-  // Open the selected plot on the map.
-  const selectPlot = (plot) => {
-    if (!plot?.feature_pk) {
-      setError("This search result has no feature ID.");
-      return;
-    }
-
-    setShowSuggestions(false);
-    setSuggestions([]);
-    setPlotNumber(plot.plot_number || "");
-
-    navigate(
-      `/map/plot/source-${encodeURIComponent(plot.feature_pk)}`
-    );
-  };
-
-  // Keyboard navigation for autocomplete.
-  const handleKeyDown = (event) => {
-    if (event.key === "Escape") {
-      setShowSuggestions(false);
-      setActiveIndex(-1);
-      return;
-    }
-
-    if (!showSuggestions || suggestions.length === 0) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        setShowSuggestions(true);
-      }
-      return;
-    }
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-
-      setActiveIndex((previous) =>
-        previous < suggestions.length - 1 ? previous + 1 : 0
-      );
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-
-      setActiveIndex((previous) =>
-        previous > 0 ? previous - 1 : suggestions.length - 1
-      );
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-
-      if (activeIndex >= 0) {
-        selectPlot(suggestions[activeIndex]);
-      } else if (suggestions.length === 1) {
-        selectPlot(suggestions[0]);
-      }
-    }
-  };
-
-  const handleExplore = () => {
-    setShowSuggestions(true);
-
-    if (activeIndex >= 0 && suggestions[activeIndex]) {
-      selectPlot(suggestions[activeIndex]);
-    } else if (suggestions.length === 1) {
-      selectPlot(suggestions[0]);
-    }
-  };
-
-  // Demo links use the existing map route.
-  const navigateToPlot = (id) => {
-    const value = String(id ?? "").trim();
-
-    if (value) {
-      navigate(`/map/plot/${encodeURIComponent(value)}`);
-    }
-  };
-
-  const formatArea = (area) => {
-    if (area == null || area === "") {
-      return "Area unavailable";
-    }
-
-    return `${Number(area).toLocaleString("en-IN", {
-      maximumFractionDigits: 2,
-    })} m²`;
-  };
+  const samples = useMemo(() => {
+    if (!layer) return [];
+    return SAMPLE_FEATURES.map((pk) =>
+      layer.features.find((feature) => feature.properties.parcel_id === pk),
+    )
+      .filter(Boolean)
+      .map((feature) => feature.properties);
+  }, [layer]);
 
   return (
-    <main className="home-page">
-      <div className="home-page-glow home-glow-one" />
-      <div className="home-page-glow home-glow-two" />
+    <div className="home">
+      <header className={`home-nav ${menuOpen ? "is-open" : ""}`}>
+        <Brand />
 
-      {/* HEADER */}
-      <header className="home-header">
-        <a
-          className="home-brand"
-          href="#top"
-          aria-label="Kandla GIS home"
-        >
-          <span className="home-brand-mark">✦</span>
+        <div className="home-nav-right">
+          <nav
+            id="home-nav-links"
+            className="home-nav-links"
+            aria-label="Main"
+            onClick={() => setMenuOpen(false)}
+          >
+            <a href="#how-it-works">How it works</a>
+            <a href="#sample-plots">Sample plots</a>
+            <a href="#imagery">Imagery</a>
+          </nav>
 
-          <span className="home-brand-copy">
-            <span className="home-brand-title">
-              KANDLA <b>GIS</b>
-            </span>
+          <Link to="/map" className="kg-btn kg-btn--primary home-nav-map">
+            <Icon name="layers" size={17} />
+            <span>Open full map</span>
+          </Link>
 
-            <span className="home-brand-subtitle">
-              LAND INTELLIGENCE
-            </span>
-          </span>
-        </a>
-
-        <nav className="home-nav" aria-label="Main navigation">
-          <a href="#intelligence">Intelligence</a>
-          <a href="#planning">Planning</a>
-          <a href="#platform">GIS Platform</a>
-
-          <a className="home-nav-cta" href="#plot-search">
-            Explore plots <span aria-hidden="true">↗</span>
-          </a>
-        </nav>
+          <button
+            type="button"
+            className="home-nav-menu"
+            aria-expanded={menuOpen}
+            aria-controls="home-nav-links"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <Icon name={menuOpen ? "close" : "menu"} size={18} />
+          </button>
+        </div>
       </header>
 
-      <div className="home-content" id="top">
-        {/* HERO SECTION */}
-        <section className="home-hero" id="intelligence">
-          <div className="home-hero-copy">
-            <div className="home-eyebrow">
-              <span className="home-eyebrow-dot" />
-              KANDLA PORT · SEZ · LAND INTELLIGENCE
-            </div>
+      <section className="home-hero">
+        <HeroMedia />
+        <div className="home-hero-veil" />
 
-            <h1>
-              Discover every plot.
-              <span>Understand every boundary.</span>
+        {/* Grid: text on the left, search at the top right (stacked on small screens). */}
+        <div className="home-hero-content">
+          <div className="home-hero-text">
+            <p className="home-eyebrow">
+              <span />
+              Kandla Special Economic Zone · Gandhidham, Gujarat
+            </p>
+
+            <h1 className="home-title">
+              Explore Kandla.
+              <span>Understand every plot.</span>
             </h1>
 
-            <p className="home-hero-description">
-              Explore Kandla&apos;s industrial landscape through
-              parcel boundaries, orthophoto imagery and
-              location-based land information — all in one
-              interactive GIS platform.
+            <p className="home-lede">
+              One geospatial view of industrial parcels, high-resolution drone
+              imagery and recorded land information — find any plot in seconds.
             </p>
-
-            <div className="home-hero-actions">
-              <a className="home-primary-action" href="#plot-search">
-                Find a plot <span aria-hidden="true">→</span>
-              </a>
-
-              <a
-                className="home-secondary-action"
-                href="#platform"
-              >
-                Explore the platform
-              </a>
-            </div>
-
-            {/* PLOT SEARCH */}
-            <div
-              className="home-search-card"
-              id="plot-search"
-              ref={searchRef}
-              onBlur={(event) => {
-                if (
-                  !event.currentTarget.contains(event.relatedTarget)
-                ) {
-                  setShowSuggestions(false);
-                }
-              }}
-            >
-              <div className="home-search-card-heading">
-                <span
-                  className="home-search-icon"
-                  aria-hidden="true"
-                >
-                  ⌕
-                </span>
-
-                <div>
-                  <h2>Find your plot</h2>
-                  <p>Search by plot number or company name</p>
-                </div>
-
-                <span className="home-search-tag">
-                  LIVE SEARCH
-                </span>
-              </div>
-
-              <div className="home-search-input-wrap">
-                <span
-                  className="home-input-icon"
-                  aria-hidden="true"
-                >
-                  ⌕
-                </span>
-
-                <input
-                  type="text"
-                  value={plotNumber}
-                  autoComplete="off"
-                  placeholder="Try NZ 26 or a company name"
-                  aria-label="Search by plot number or company name"
-                  aria-autocomplete="list"
-                  aria-expanded={
-                    showSuggestions && suggestions.length > 0
-                  }
-                  onFocus={() => setShowSuggestions(true)}
-                  onChange={(event) => {
-                    const value = event.target.value;
-
-                    setPlotNumber(value);
-                    setShowSuggestions(true);
-                    setActiveIndex(-1);
-
-                    if (!value.trim()) {
-                      setSuggestions([]);
-                      setError("");
-                      setLoading(false);
-                    }
-                  }}
-                  onKeyDown={handleKeyDown}
-                />
-
-                <button
-                  type="button"
-                  className="home-search-button"
-                  disabled={!plotNumber.trim() || loading}
-                  onClick={handleExplore}
-                >
-                  {loading ? "Searching…" : "Explore"}
-                  <span aria-hidden="true">→</span>
-                </button>
-              </div>
-
-              {/* AUTOCOMPLETE RESULTS */}
-              {showSuggestions && plotNumber.trim() && (
-                <div
-                  className="home-suggestions"
-                  role="listbox"
-                  aria-label="Matching plots"
-                >
-                  {loading && (
-                    <div className="home-search-message">
-                      Searching plots…
-                    </div>
-                  )}
-
-                  {!loading && error && (
-                    <div className="home-search-message home-search-error">
-                      {error}
-                    </div>
-                  )}
-
-                  {!loading &&
-                    !error &&
-                    suggestions.length === 0 && (
-                      <div className="home-search-message">
-                        No matching plots found.
-                      </div>
-                    )}
-
-                  {!loading &&
-                    suggestions.map((plot, index) => (
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={activeIndex === index}
-                        key={`${plot.lookup_id}-${plot.feature_pk}`}
-                        className={`home-suggestion ${
-                          activeIndex === index ? "is-active" : ""
-                        }`}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        onMouseDown={(event) =>
-                          event.preventDefault()
-                        }
-                        onClick={() => selectPlot(plot)}
-                      >
-                        <span className="home-suggestion-main">
-                          <strong>
-                            {plot.plot_number || "Unnamed plot"}
-                          </strong>
-
-                          <span>
-                            {plot.unit_name ||
-                              "Unit name unavailable"}
-                          </span>
-                        </span>
-
-                        <span className="home-suggestion-area">
-                          {formatArea(plot.area_sq_m)}
-                        </span>
-                      </button>
-                    ))}
-                </div>
-              )}
-
-              <div className="home-search-footnote">
-                <span className="home-status-dot" />
-                Connected to the Kandla spatial database
-              </div>
-            </div>
-
-            {/* KEY FEATURES */}
-            <div className="home-trust-row">
-              <div>
-                <strong>01</strong>
-                <span>Parcel boundaries</span>
-              </div>
-
-              <div>
-                <strong>02</strong>
-                <span>Orthophoto context</span>
-              </div>
-
-              <div>
-                <strong>03</strong>
-                <span>Plot-level information</span>
-              </div>
-            </div>
           </div>
 
-          {/* PORT-INSPIRED CSS ILLUSTRATION */}
-          <div
-            className="home-port-scene"
-            aria-label="Illustration of a port and industrial plots"
-          >
-            <div className="home-scene-sky">
-              <span className="home-sun" />
+          <div className="home-search-card" id="plot-search">
+            <div className="home-search-card-head">
+              <h2>Find a plot</h2>
+              <p>Search by the name of the unit or by plot number.</p>
+            </div>
+            <PlotSearch
+              variant="hero"
+              onSelect={openPlot}
+            />
+          </div>
 
-              <span className="home-scene-label">
-                KANDLA · GUJARAT, INDIA
+          <dl className="home-stats" aria-live="polite">
+            <div>
+              <dt>Parcels mapped</dt>
+              <dd>{stats ? formatNumber(stats.parcels, 0) : "—"}</dd>
+            </div>
+            <div>
+              <dt>Area covered</dt>
+              <dd>{stats ? `${formatNumber(stats.hectares, 0)} ha` : "—"}</dd>
+            </div>
+            <div>
+              <dt>Recorded units</dt>
+              <dd>{stats ? formatNumber(stats.units, 0) : "—"}</dd>
+            </div>
+          </dl>
+
+          {layer === false && (
+            <p className="home-offline">
+              <Icon name="alert" size={15} />
+              Live statistics are unavailable — the API could not be reached.
+            </p>
+          )}
+        </div>
+
+        <p className="home-hero-credit">
+          <Icon name="image" size={14} />
+          KASEZ drone orthophoto with recorded parcel boundaries
+        </p>
+      </section>
+
+      <section className="home-section" id="how-it-works">
+        <div className="home-section-head">
+          <span className="home-kicker">How it works</span>
+          <h2>From plot number to parcel report in three steps</h2>
+        </div>
+
+        <ol className="home-steps">
+          <li>
+            <span className="home-step-icon"><Icon name="search" size={20} /></span>
+            <h3>Search a plot</h3>
+            <p>
+              Type a plot number. Combined labels such as “9 TO 20” and
+              prefixes such as “NZ” are understood, and shared numbers are
+              listed separately.
+            </p>
+          </li>
+          <li>
+            <span className="home-step-icon"><Icon name="layers" size={20} /></span>
+            <h3>See it on the orthophoto</h3>
+            <p>
+              The map flies to the parcel over centimetre-level drone imagery,
+              with every surrounding boundary shown for context.
+            </p>
+          </li>
+          <li>
+            <span className="home-step-icon"><Icon name="file" size={20} /></span>
+            <h3>Open the report</h3>
+            <p>
+              Review lease, LOA and rent details recorded for the parcel, and
+              print or save the report as a PDF.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="home-section home-section--tinted" id="sample-plots">
+        <div className="home-section-head">
+          <span className="home-kicker">Start exploring</span>
+          <h2>Sample plots</h2>
+          <p>Open a recorded parcel directly, or browse the full layout.</p>
+        </div>
+
+        <div className="home-samples">
+          {samples.map((plot) => (
+            <button
+              type="button"
+              key={plot.parcel_id}
+              className="home-sample"
+              onClick={() => openPlot(plot)}
+            >
+              <span className="home-sample-icon"><Icon name="parcel" size={20} /></span>
+              <span className="home-sample-body">
+                <strong>Plot {plot.plot_number}</strong>
+                <span>{cleanText(plot.unit_name) ?? "Unit not recorded"}</span>
               </span>
+              <span className="home-sample-area">{formatArea(plot.area_as_per_drone, 0)}</span>
+              <Icon name="arrowRight" size={18} className="home-sample-arrow" />
+            </button>
+          ))}
 
-              <span className="home-scene-coastline" />
-            </div>
-
-            <div className="home-sea">
-              <span className="home-water-line water-line-one" />
-              <span className="home-water-line water-line-two" />
-              <span className="home-water-line water-line-three" />
-            </div>
-
-            <div className="home-port-land">
-              <div className="home-warehouse warehouse-one" />
-              <div className="home-warehouse warehouse-two" />
-              <div className="home-warehouse warehouse-three" />
-
-              <div className="home-container-stack stack-one">
-                <i />
-                <i />
-                <i />
-              </div>
-
-              <div className="home-container-stack stack-two">
-                <i />
-                <i />
-                <i />
-              </div>
-
-              <div className="home-port-road" />
-
-              <div className="home-crane crane-one">
-                <i />
-                <b />
-                <em />
-              </div>
-
-              <div className="home-crane crane-two">
-                <i />
-                <b />
-                <em />
-              </div>
-
-              <div className="home-map-overlay">
-                <div className="home-map-overlay-top">
-                  <span>
-                    <i /> SPATIAL OVERVIEW
-                  </span>
-                  <span>LIVE DEMO</span>
-                </div>
-
-                <div className="home-mini-parcel parcel-a" />
-                <div className="home-mini-parcel parcel-b" />
-                <div className="home-mini-parcel parcel-c" />
-                <div className="home-mini-parcel parcel-d" />
-
-                <div className="home-mini-pin">
-                  <span />
-                </div>
-
-                <div className="home-map-overlay-bottom">
-                  <span>PARCELS</span>
-                  <span>BOUNDARIES</span>
-                  <span>ORTHOPHOTO</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="home-scene-caption">
-              <span className="home-caption-symbol">✦</span>
-
-              <div>
-                <strong>Land, connected.</strong>
-                <span>One view for better decisions.</span>
-              </div>
-
-              <span className="home-caption-arrow">↗</span>
-            </div>
-          </div>
-        </section>
-
-        {/* FEATURES SECTION */}
-        <section className="home-feature-section" id="planning">
-          <div className="home-section-heading">
-            <span>BUILT FOR THE LANDSCAPE</span>
-
-            <h2>
-              From aerial imagery to actionable insight.
-            </h2>
-
-            <p>
-              Bring parcel boundaries and spatial context together
-              to explore Kandla with clarity.
-            </p>
-          </div>
-
-          <div className="home-feature-grid">
-            <article className="home-feature-card">
-              <span className="home-feature-number">01</span>
-              <span className="home-feature-icon">⌖</span>
-
-              <h3>Parcel intelligence</h3>
-
-              <p>
-                Find a plot and review its available identifiers,
-                company details and area.
-              </p>
-            </article>
-
-            <article className="home-feature-card">
-              <span className="home-feature-number">02</span>
-              <span className="home-feature-icon">▧</span>
-
-              <h3>Orthophoto context</h3>
-
-              <p>
-                View plot boundaries over drone imagery to
-                understand the surrounding site.
-              </p>
-            </article>
-
-            <article
-              className="home-feature-card"
-              id="platform"
-            >
-              <span className="home-feature-number">03</span>
-              <span className="home-feature-icon">⌘</span>
-
-              <h3>Spatial platform</h3>
-
-              <p>
-                Explore spatial data through a connected map
-                experience powered by GIS tools.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        {/* DEMO SECTION */}
-        <section className="home-demo-strip">
-          <div>
-            <span className="home-demo-kicker">
-              READY TO EXPLORE?
+          <Link to="/map" className="home-sample home-sample--all">
+            <span className="home-sample-icon"><Icon name="expand" size={20} /></span>
+            <span className="home-sample-body">
+              <strong>Full parcel layout</strong>
+              <span>All {stats ? stats.parcels : ""} mapped parcels</span>
             </span>
+            <Icon name="arrowRight" size={18} className="home-sample-arrow" />
+          </Link>
+        </div>
+      </section>
 
-            <h2>Start with a sample plot.</h2>
-
-            <p>
-              Open one of the demo records or search for a plot above.
-            </p>
-          </div>
-
-          <div className="home-demo-buttons">
-            <button
-              type="button"
-              onClick={() => navigateToPlot("plots_no.184")}
-            >
-              W.B. <span>→</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateToPlot("plots_no.278")}
-            >
-              Plot 278 <span>→</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateToPlot("plots_no.4")}
-            >
-              Plot 4 <span>→</span>
-            </button>
-          </div>
-        </section>
-
-        {/* FOOTER */}
-        <footer className="home-footer">
-          <a className="home-footer-brand" href="#top">
-            KANDLA <b>GIS</b>
-          </a>
-
-          <span>
-            LAND INTELLIGENCE · KANDLA, GUJARAT
-          </span>
-
-          <span>
-            React · FastAPI · PostgreSQL · PostGIS
-          </span>
-        </footer>
-      </div>
-    </main>
+      <footer className="home-footer" id="imagery">
+        <Brand compact />
+        <p>
+          Imagery: KASEZ drone orthophoto (EPSG:32642), served through TiTiler.
+          Parcels: KASEZ plot layer in PostGIS.
+        </p>
+      </footer>
+    </div>
   );
 }
 

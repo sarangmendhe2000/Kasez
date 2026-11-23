@@ -1,0 +1,81 @@
+.kg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--kg-ink);
+  flex-shrink: 0;
+}
+
+.kg-brand-mark rect {
+  fill: var(--kg-forest-800);
+}
+
+.kg-brand-mark path {
+  fill: none;
+  stroke: #5eead4;
+  stroke-linejoin: round;
+}
+
+.kg-brand-mark-outline {
+  stroke-width: 2;
+}
+
+.kg-brand-mark-inner {
+  stroke-width: 1.6;
+  opacity: 0.7;
+}
+
+.kg-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.kg-brand-name {
+  font-family: var(--kg-font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.kg-brand-name b {
+  color: var(--kg-teal-600);
+  font-weight: 700;
+}
+
+.kg-brand-tagline {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kg-muted);
+}
+
+.kg-brand--compact .kg-brand-name {
+  font-size: 15px;
+}
+
+.kg-brand--compact .kg-brand-tagline {
+  font-size: 9.5px;
+}
+
+.kg-brand--inverse {
+  color: #fff;
+}
+
+.kg-brand--inverse .kg-brand-name b {
+  color: #5eead4;
+}
+
+.kg-brand--inverse .kg-brand-tagline {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 520px) {
+  .kg-brand--compact .kg-brand-text {
+    display: none;
+  }
+}
