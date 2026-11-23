@@ -27,6 +27,19 @@ OLD_LOOKUP = "public.plot_number_lookup"
 
 MAX_RANGE = 100  # larger spans are kept as text rather than expanded
 
+# Search-only corrections for plot labels damaged in KASEZ_SHAPEFILE_UPDATED_NEW.shp
+# (19-11-2026): the numbers were digit-grouped, e.g. "259,260" stored as "2,59,260".
+# The parcel table keeps the label exactly as in the shapefile; only the search
+# index uses the corrected numbers. Keyed by the exact (trimmed) parcel id and
+# applied only while the label is still exactly the damaged text, so a fixed
+# shapefile is used as-is. Rows are stored with match_type 'search_correction'.
+#   parcel id: (damaged label in the shapefile, label used for search)
+SEARCH_CORRECTIONS = {
+    "plots_no.274": ("2,59,260", "259,260"),
+    "plots_no.277": ("2,80,281", "280,281"),
+    "plots_no.283": ("2,31,232", "231,232"),
+}
+
 DDL = f"""
 CREATE TABLE {LOOKUP_TABLE} (
     lookup_id               bigserial PRIMARY KEY,
@@ -38,7 +51,8 @@ CREATE TABLE {LOOKUP_TABLE} (
         REFERENCES {SOURCE_TABLE} (id) ON DELETE CASCADE,
     source_plot_text        text NOT NULL,
     match_type              text NOT NULL CHECK (match_type IN
-        ('exact', 'list_item', 'range_expansion', 'prefix_expansion', 'raw_text', 'manual_review')),
+        ('exact', 'list_item', 'range_expansion', 'prefix_expansion', 'raw_text', 'manual_review',
+         'search_correction')),
     created_at              timestamptz NOT NULL DEFAULT now(),
     UNIQUE (normalized_plot_number, source_pk)
 );
@@ -154,7 +168,11 @@ def build_rows(conn):
         if not label:
             continue
         source_id = pk.strip()
-        for display, match_type in parse(label):
+        parsed = parse(label)
+        correction = SEARCH_CORRECTIONS.get(source_id)
+        if correction and label.strip() == correction[0]:
+            parsed = ((display, "search_correction") for display, _ in parse(correction[1]))
+        for display, match_type in parsed:
             norm = normalise(display)
             if (norm, pk) in seen:
                 continue
@@ -177,12 +195,28 @@ def report(conn, sources, rows):
     print("by match type:", dict(collections.Counter(r["match_type"] for r in rows)))
     uncovered = [l for pk, l in sources if l and pk not in {r["source_pk"] for r in rows}]
     print("labels producing no rows (placeholders):", sorted(set(uncovered)))
+    labels = {pk.strip(): (l or "").strip() for pk, l in sources}
+    print("\nsearch corrections:")
+    for pid, (damaged, corrected) in SEARCH_CORRECTIONS.items():
+        if pid not in labels:
+            state = "NOT APPLIED - parcel id not in the source table"
+        elif labels[pid] != damaged:
+            state = f"NOT APPLIED - label is now {labels[pid]!r}"
+        else:
+            numbers = [r["display"] for r in rows if r["source_id"] == pid]
+            state = f"applied -> searchable as {numbers}"
+        print(f"   {pid:14} {damaged!r:12} {state}")
     print("\nmanual_review entries (kept as written):")
     for r in rows:
         if r["match_type"] == "manual_review":
             print(f"   {r['source_text']!r:45} -> {r['display']!r}")
 
-    # Compare with the old lookup (joined through the shared id values).
+    # Compare with the old lookup (joined through the shared id values),
+    # when that older data exists in this database.
+    old_tables = (OLD_LOOKUP, 'public."KASEZ_Plot_Final_Updated"')
+    if not all(conn.execute(text("SELECT to_regclass(:t)"), {"t": t}).scalar() for t in old_tables):
+        print("\nold lookup tables not present - comparison skipped")
+        return
     old = conn.execute(text(f"""
         SELECT btrim(f.id, E' \\r\\n\\t'), l.normalized_plot_number
         FROM {OLD_LOOKUP} l JOIN public."KASEZ_Plot_Final_Updated" f ON f.feature_pk = l.source_feature_pk
